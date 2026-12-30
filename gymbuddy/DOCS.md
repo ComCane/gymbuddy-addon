@@ -12,17 +12,25 @@ Die Installation lädt einmalig rund 140 MB Übungsbilder aus dem Projekt exerci
 ## Live-Puls mit Fitbit Air
 Das Band sendet den Puls wie ein Brustgurt über Bluetooth. Die App liest ihn direkt am Handy.
 
-1. In der App Google Health: Verbindungen, Fitbit Air, „Herzfrequenz teilen“ einschalten.
+1. In der App Google Health: Verbindungen, Fitbit Air, „Herzfrequenz teilen“ und dort „Immer sichtbar“ einschalten.
 2. Home Assistant in **Chrome auf dem Android-Handy** öffnen, über die https-Adresse (Nabu Casa). Die Home-Assistant-App selbst kann kein Bluetooth an Webseiten weitergeben.
 3. Training starten, „Puls verbinden“, Band auswählen.
 
 Während des Trainings muss die Seite offen und der Bildschirm an bleiben. Dafür sorgt die App. Bricht die Verbindung ab, verbindet sie sich neu. Lücken in den Pulsdaten werden nicht aufgefüllt.
 
+Verbindet sich das Band nicht: „Herzfrequenz teilen“ aus- und wieder einschalten, andere Puls-Apps schließen und das Band neu auswählen. Es sendet nur an ein Gerät gleichzeitig.
+
 ## Live-Puls mit Whoop 4
 Geht auf demselben Weg, sobald das Band seine Herzfrequenz über Bluetooth sendet („Broadcast Heart Rate“).
 
 ## Google Health
-Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls, Schritte und mehr. Die Einrichtung steht Schritt für Schritt unter „Mehr“. Danach die Werte einmal mit „Das sind meine Werte“ bestätigen. Fehlt ein Wert, lässt er sich unter „Sensoren selbst zuordnen“ auswählen. Der Verlauf beginnt mit dem Tag der Zuordnung.
+Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls, Schritte und mehr. Die Einrichtung steht Schritt für Schritt unter „Mehr“. Danach die Werte einmal mit „Das sind meine Werte“ bestätigen. Fehlt ein Wert, lässt er sich unter „Sensoren selbst zuordnen“ auswählen. Ein Tipp auf eine Kachel zeigt den Langzeitverlauf aus der Statistik von Home Assistant. Er reicht so weit zurück, wie Home Assistant den zugeordneten Sensor schon aufzeichnet.
+
+## Schlaf
+Der Ring zeigt Tief-, REM- und leichten Schlaf. 100 % ist die Wunschschlafdauer aus „Mehr“. „Erholsam“ heißt: mindestens 13 % Tiefschlaf und mindestens 18 % REM-Schlaf. Die Schlafphasen schätzt das Band, einzelne Nächte können daher ungenau sein.
+
+## Als App auf dem Handy
+Home Assistant in Chrome auf dem Handy öffnen, über die Adresse, die auch unterwegs funktioniert, und dort anmelden. In GymBuddy unter „Mehr“ auf „Als App installieren“ tippen. Auf dem Handy blendet GymBuddy die obere Leiste von Home Assistant aus. Am selben Ort lässt sie sich wieder anzeigen und das Menü öffnen.
 
 ## Was die Zahlen bedeuten
 - **Belastung:** Anstrengung von 1 bis 10 mal Minuten (Session-RPE nach Foster). Eignet sich auch für Krafttraining.

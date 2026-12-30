@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil"}
 BILD = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif"}
@@ -95,7 +95,7 @@ WERTE = {
     "leichtschlaf": (r"light_sleep|leichtschlaf|leichter_schlaf", None),
     "schritte": (r"steps|schritte", r"sensor$"),
     "zonenminuten": (r"active_zone_minutes|aktivzonen|zonenminuten", r"cardio|peak|fat|spitze|fett"),
-    "aktivkalorien": (r"active_calories|aktive_kalorien|aktivkalorien", None),
+    "aktivkalorien": (r"active_calories|aktive_kalorien|aktivkalorien|aktiv_verbrannt", None),
     "distanz": (r"distance|distanz|strecke", None),
     "spo2": (r"oxygen_saturation|sauerstoff|spo2", None),
     "atem": (r"respiratory_rate|atemfrequenz", None),
@@ -103,7 +103,14 @@ WERTE = {
     "gewicht": (r"weight|gewicht|_mass$", r"bone|water|lean|body_water|knochen"),
     "akku": (r"battery|batterie|akku", r"state|health|power|temperature|cycle"),
     "sync": (r"last_sync|letzte_synchron", None),
+    "schlafbeginn": (r"schlafbeginn|sleep_start", None),
+    "schlafende": (r"schlafende|sleep_end", None),
+    "wach": (r"wachdauer|time_awake|awake_duration", r"after|nach|in_bed"),
+    "imbett": (r"zeit_im_bett|time_in_bed", None),
 }
+ZEITPUNKTE = {"sync", "schlafbeginn", "schlafende"}
+DAUERN = {"schlaf", "tiefschlaf", "remschlaf", "leichtschlaf", "wach", "imbett"}
+KEIN_VERLAUF = ZEITPUNKTE | {"akku", "puls"}
 FAKTOR = {"h": 60, "min": 1, "s": 1 / 60}
 
 
@@ -141,7 +148,7 @@ def zahl(e, key):
     if not math.isfinite(n):
         return None
     unit = (e.get("attributes") or {}).get("unit_of_measurement")
-    if "schlaf" in key:
+    if key in DAUERN:
         n *= FAKTOR.get(unit, 1)
     if key == "distanz" and unit == "m":
         n /= 1000
@@ -174,7 +181,7 @@ def gesundheit(person):
     werte, heute = {}, datetime.date.today().isoformat()
     with LOCK, DB:
         for key, e in z.items():
-            if key == "sync":
+            if key in ZEITPUNKTE:
                 if e["state"] not in ("unknown", "unavailable"):
                     werte[key] = {"text": e["state"], "sensor": e["entity_id"]}
                 continue
@@ -182,7 +189,7 @@ def gesundheit(person):
             if n is None:
                 continue
             werte[key] = {"zahl": n, "sensor": e["entity_id"], "zeit": e.get("last_updated")}
-            if key not in ("akku", "puls"):
+            if key not in KEIN_VERLAUF:
                 DB.execute("INSERT INTO tageswert VALUES(?,?,?,?) ON CONFLICT(person,tag,wert) DO UPDATE SET zahl=excluded.zahl", (person, heute, key, n))
         trend = {}
         ab = (datetime.date.today() - datetime.timedelta(days=30)).isoformat()
@@ -192,6 +199,31 @@ def gesundheit(person):
     kandidaten = {k: [{"id": i, "name": (e.get("attributes") or {}).get("friendly_name") or i} for i, e in sorted(states.items()) if eigene(i) and passt(k, e)][:40] for k in WERTE}
     besitzer = next((r[0] for r in DB.execute("SELECT person FROM doc WHERE art='profil'") if r[0] != person and profil(r[0]).get("google")), None)
     return {"werte": werte, "google": bool(google), "vergeben": bool(besitzer), "kandidaten": kandidaten, "trend": trend}
+
+
+def langzeit(person, key):
+    """Tageswerte über die gesamte Zeit: Langzeitstatistik aus Home Assistant, ergänzt um die eigenen Aufzeichnungen."""
+    if key not in WERTE or key in KEIN_VERLAUF:
+        raise Fail("Diesen Wert gibt es nicht.", 404)
+    tage, hinweis = {}, None
+    try:
+        e = zuordnung(person).get(key)
+        if e:
+            ab = (datetime.date.today() - datetime.timedelta(days=3700)).isoformat() + " 00:00:00"
+            j = ha("/services/recorder/get_statistics?return_response", {"start_time": ab, "statistic_ids": [e["entity_id"]], "period": "day", "types": ["mean", "max", "state"]})
+            for z in ((j.get("service_response") or {}).get("statistics") or {}).get(e["entity_id"], []):
+                n = z.get("max") if key in DAUERN else z.get("mean") if z.get("mean") is not None else z.get("state")
+                n = None if n is None else zahl({"state": n, "attributes": e.get("attributes")}, key)
+                if n:
+                    s = z["start"]  # Tagesbeginn; mit 12 Stunden Versatz stimmt das Datum unabhängig von der Zeitzone
+                    s = datetime.datetime.fromisoformat(s) if isinstance(s, str) else datetime.datetime.fromtimestamp(s / 1000 if s > 1e11 else s, datetime.timezone.utc)
+                    tage[(s + datetime.timedelta(hours=12)).date().isoformat()] = n
+    except (Fail, ValueError, TypeError, KeyError) as f:
+        print("Langzeitstatistik:", repr(f))
+        hinweis = "Die Langzeitstatistik aus Home Assistant war gerade nicht erreichbar. Du siehst nur die Aufzeichnung von GymBuddy."
+    with LOCK:
+        tage.update((t, n) for t, n in DB.execute("SELECT tag,zahl FROM tageswert WHERE person=? AND wert=?", (person, key)) if n)
+    return {"werte": sorted(tage.items()), "hinweis": hinweis}
 
 
 # ---------- Auswertung ----------
@@ -369,7 +401,25 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self.run(self.post)
 
+    def installieren(self, path):
+        """Seite und Beschreibung, mit denen der Browser GymBuddy als eigene App ablegt. Gestartet wird die Seite in Home Assistant."""
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        start = q.get("start", ["/"])[0]
+        if not re.fullmatch(r"/|(/[\w-]{1,80}){1,4}", start):
+            raise Fail("Bitte die Installation in GymBuddy unter „Mehr“ starten.")
+        if path == "app.webmanifest":
+            icons = [{"src": f"icons/{n}.png", "sizes": g, "type": "image/png", "purpose": z} for n, g, z in
+                     (("any-512", "512x512", "any"), ("any-192", "192x192", "any"), ("mask-512", "512x512", "maskable"))]
+            return self.reply({"id": "/gymbuddy", "name": "GymBuddy", "short_name": "GymBuddy", "lang": "de", "start_url": start, "scope": "/", "display": "standalone",
+                               "background_color": "#16191c", "theme_color": "#16191c", "icons": icons}, kind="application/manifest+json; charset=utf-8")
+        with open(os.path.join(HERE, "app.html"), encoding="utf-8") as f:
+            return self.reply(f.read().replace("{{start}}", start).encode(), kind="text/html; charset=utf-8")
+
     def get(self, path):
+        if path in ("app", "app.webmanifest"):
+            return self.installieren(path)
+        if re.fullmatch(r"icons/(any-512|any-192|mask-512)\.png", path):
+            return self.datei(os.path.join(HERE, path), "image/png")
         if path == "":
             with open(os.path.join(HERE, "index.html"), "rb") as f:
                 return self.reply(f.read(), kind="text/html; charset=utf-8")
@@ -394,6 +444,9 @@ class Handler(BaseHTTPRequestHandler):
                                "profil": profil(wer), "hfmax": hfmax, "ruhe": ruhe})
         if path == "api/gesundheit":
             return self.reply(gesundheit(wer))
+        if path == "api/langzeit":
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            return self.reply(langzeit(wer, q.get("wert", [""])[0]))
         if path == "api/puls":
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             return self.reply({"werte": puls(wer, q.get("training", [""])[0])})
@@ -460,5 +513,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=hintergrund, daemon=True).start()
-    print("GymBuddy", VERSION, "läuft.")
+    print("GymBuddy", VERSION, "läuft. Zeitzone:", time.strftime("%Z %z"))
     ThreadingHTTPServer(("0.0.0.0", 8099), Handler).serve_forever()

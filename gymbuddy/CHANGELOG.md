@@ -1,4 +1,13 @@
 # Änderungen
 
+## 0.2.0
+- Schlaf als Ringdiagramm: 100 % ist deine Wunschdauer aus „Mehr“. Dazu eine kurze Einordnung und ein Tipp
+- Langzeitverlauf: Auf eine Kachel tippen zeigt 30 Tage, 3 Monate, 1 Jahr oder alles aus der Langzeitstatistik von Home Assistant
+- GymBuddy als eigene App mit eigenem Symbol auf den Startbildschirm legen, über Chrome auf dem Handy
+- Auf dem Handy verschwindet die obere Leiste von Home Assistant. Unter „Mehr“ lässt sie sich wieder anzeigen
+- Live-Puls: bleibt nicht mehr bei „Verbindet“ hängen. Reagiert das Band nicht, versucht GymBuddy es von selbst neu und nennt den Grund
+- Live-Puls: Kommt vom Band kein Wert mehr, verbindet sich GymBuddy neu, statt den alten Puls stehen zu lassen
+- Aktive Kalorien aus Google Health erscheinen jetzt auch bei deutschen Sensornamen
+
 ## 0.1.0
 - Erste Version: Pläne, Training mit Live-Puls, Übungsdatenbank mit eigenen Übungen, Verlauf, Belastung und Google-Health-Werte

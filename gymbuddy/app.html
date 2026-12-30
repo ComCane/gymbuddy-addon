@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GymBuddy installieren</title>
+<link rel="manifest" href="app.webmanifest?start={{start}}" crossorigin="use-credentials"><link rel="icon" href="icons/any-192.png"><link rel="apple-touch-icon" href="icons/mask-512.png"><meta name="theme-color" content="#16191c">
+<style>
+body{margin:0;min-height:100dvh;display:grid;place-items:center;font:18px/1.5 system-ui,sans-serif;background:#eceef0;color:#1d2226}
+main{max-width:340px;padding:32px 24px;text-align:center}img{width:132px;height:132px}h1{font-size:28px;margin:18px 0 6px}p{margin:0 0 20px}
+button{display:block;width:100%;min-height:54px;border:0;border-radius:10px;font:600 18px system-ui,sans-serif;background:#c23c1b;color:#fff;margin-bottom:10px;cursor:pointer}
+a{display:inline-block;padding:12px;color:inherit}ol{text-align:left;padding-left:22px;margin:0 0 20px}[hidden]{display:none!important}
+@media(prefers-color-scheme:dark){body{background:#16191c;color:#eceff1}button{background:#ff7d57;color:#1d1411}}
+</style></head><body><main><img src="icons/any-512.png" alt=""><h1>GymBuddy</h1><p id="t">Einen Moment …</p><button id="go" hidden>Installieren</button>
+<ol id="how" hidden><li>Tippe im Browser oben rechts auf das Menü ⋮</li><li>Wähle „Zum Startbildschirm hinzufügen“</li><li>Wähle „Installieren“</li></ol><a href="{{start}}">Zurück zu GymBuddy</a></main>
+<script>
+const $=i=>document.getElementById(i),say=(t,go,how)=>{$('t').textContent=t;$('go').hidden=!go;$('how').hidden=!how};let ask=null;
+const byHand=()=>{if(!ask)say('So kommt GymBuddy auf deinen Startbildschirm:',false,true)};let wait=setTimeout(byHand,3500);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();clearTimeout(wait);ask=e;say('Lege GymBuddy mit eigenem Symbol auf deinen Startbildschirm.',true)});
+addEventListener('appinstalled',()=>{ask=null;clearTimeout(wait);say('Fertig! Das Symbol erscheint gleich auf deinem Startbildschirm.')});
+$('go').onclick=async()=>{const e=ask;ask=null;if(!e)return byHand();e.prompt();const{outcome}=await e.userChoice;if(outcome==='accepted')say('Wird installiert. Das kann ein paar Sekunden dauern.');else byHand()};
+</script></body></html>
