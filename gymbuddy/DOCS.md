@@ -31,7 +31,7 @@ Die englischen Anleitungen des Datensatzes übersetzt Claude beim ersten Öffnen
 Der Bedarf lässt sich nach Mifflin-St Jeor, Harris-Benedict, Katch-McArdle, Cunningham, mit dem Grundumsatz der Waage oder aus dem gemessenen Gesamtverbrauch des Bands berechnen. Das Ziel sinkt nie unter den Grundumsatz, außer du gibst feste Kalorien ein. Ist die App WhatsToCook (ab 1.15.0) installiert, liest GymBuddy dort Wochenplan und Nährwerte und fragt nach, ob du das Geplante gegessen hast. GymBuddy ändert in WhatsToCook nichts.
 
 ## Barcode und Foto
-Beim Eintragen einer Mahlzeit stehen „Barcode“ und „Foto oder Text“. Der Scanner fragt nur mit dem Strichcode bei Open Food Facts (https://world.openfoodfacts.org, Datenbank unter ODbL) nach und merkt sich gefundene Produkte 30 Tage. Selbst eingetragene Produkte gelten für alle Personen in GymBuddy und gehen vor. Die Kamera läuft nur über die https-Adresse.
+Das Plus an einer Mahlzeit öffnet vier Symbole: Barcode, Foto oder Text, Kochbuch (deine Rezepte aus WhatsToCook) und Favoriten. Darunter steht, was du zuletzt gegessen hast. Der Stern an einem Eintrag macht ihn zum Favoriten. Der Scanner fragt nur mit dem Strichcode bei Open Food Facts (https://world.openfoodfacts.org, Datenbank unter ODbL) nach und merkt sich gefundene Produkte 30 Tage. Selbst eingetragene Produkte gelten für alle Personen in GymBuddy und gehen vor. Die Kamera läuft nur über die https-Adresse.
 
 Fotos und Beschreibungen wertet Claude aus, über den Schlüssel, der in WhatsToCook hinterlegt ist. Sie gehen dafür an Anthropic und verbrauchen Guthaben dieses Schlüssels. GymBuddy speichert Fotos nicht. Die Werte sind Schätzungen. Barcodes liest, wo der Browser es nicht selbst kann, die Bibliothek ZXing (Apache-Lizenz 2.0).
 
@@ -59,7 +59,7 @@ Geht auf demselben Weg, sobald das Band seine Herzfrequenz über Bluetooth sende
 Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls, Schritte und mehr. Die Einrichtung steht Schritt für Schritt im Menü unter „App und Home Assistant“ bei „Verbindungen“. Danach die Werte einmal mit „Das sind meine Werte“ bestätigen. Fehlt ein Wert, lässt er sich unter „Sensoren selbst zuordnen“ auswählen. Ein Tipp auf eine Kachel zeigt den Langzeitverlauf aus der Statistik von Home Assistant. Er reicht so weit zurück, wie Home Assistant den zugeordneten Sensor schon aufzeichnet.
 
 ## Schlaf
-Der äußere Ring zeigt Tief-, REM- und leichten Schlaf. Voll ist er bei der Wunschschlafdauer aus dem Menü. Der innere Ring ist der Schlafscore. Der Reiter „Schlaf“ zeigt jede Nacht mit Woche, Kalender und Aufschlüsselung. Im Menü unter „Darstellung“ lässt er sich ausblenden. Die Schlafkarte auf der Startseite führt trotzdem dorthin.
+Der äußere Ring zeigt Tief-, REM- und leichten Schlaf. Voll ist er bei der Wunschschlafdauer aus dem Menü. Der innere Ring ist der Schlafscore. Der Reiter „Schlaf“ zeigt jede Nacht mit Woche, Kalender und Aufschlüsselung. Im Menü unter „Darstellung“ lässt er sich ausblenden. Die Schlafkarte auf der Startseite führt trotzdem dorthin. Ebenfalls unter „Darstellung“ wählst du das Design (Standard, Scheibe, Nachtruhe, Waldlauf) und hell oder dunkel, beides je Gerät.
 
 | Bereich | Punkte | Volle Punktzahl |
 | --- | --- | --- |

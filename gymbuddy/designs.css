@@ -1,0 +1,59 @@
+/* Wählbare Designs. Farben stehen je Design einmal hell und einmal dunkel, dieselben Blöcke färben auch die Vorschau im Menü. */
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(schrift/barlow-condensed-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(schrift/barlow-condensed-700.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url(schrift/barlow-400.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(schrift/barlow-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(schrift/barlow-700.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:200 1000;font-display:swap;src:url(schrift/nunito.woff2) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-weight:200 800;font-display:swap;src:url(schrift/bricolage-grotesque.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-weight:300 900;font-display:swap;src:url(schrift/figtree.woff2) format('woff2')}
+[data-d=standard]{--rk:10px;--rb:16px;--schrift:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--titel:var(--schrift);--schatten:none;--rand:transparent;--bg:#eceef0;--fl:#fff;--text:#1d2226;--leise:#5b646b;--linie:#d3d8dc;--ak:#c23c1b;--ak2:#fbe9e3;--auf:#fff;--gut:#1c7a4a;--z0:#c9cfd4;--z1:#f3c3b2;--z2:#e99b80;--z3:#db6f4b;--z4:#c23c1b;--z5:#7d210b;--tief:#3f3fc4;--rem:#a855d8;--leicht:#4aa3e0;--score:#5a8a00;--fehlt:#dfe3e6;--flamme:#b34a00;--flbg:#ffdcc2;--r1:#d6336c;--r2:#b7791f;--r3:#0b8fac}
+[data-t=dark][data-d=standard],[data-t=dark] [data-d=standard]{--bg:#16191c;--fl:#20252a;--text:#eceff1;--leise:#a3adb5;--linie:#363d44;--ak:#ff7d57;--ak2:#3b2620;--auf:#1d1411;--gut:#6fd3a0;--z0:#454d55;--z1:#6b3121;--z2:#97432b;--z3:#c85a39;--z4:#ff7d57;--z5:#ffc3ae;--tief:#6a63ee;--rem:#c47be4;--leicht:#1c9ab8;--score:#8aa938;--fehlt:#363d44;--flamme:#ffa366;--flbg:#4a2c1a;--r1:#ea4c7c;--r2:#c07f1a;--r3:#2f9bd8}
+[data-d=scheibe]{--rk:4px;--rb:6px;--schrift:Barlow,system-ui,sans-serif;--titel:'Barlow Condensed',Barlow,sans-serif;--schatten:none;--rand:transparent;--bg:#e3e6e9;--fl:#ffffff;--text:#0f1317;--leise:#525c66;--linie:#c6ccd2;--ak:#0a4bb0;--ak2:#dde8fa;--auf:#ffffff;--gut:#117a42;--z0:#c6ccd2;--z1:#b7cdf0;--z2:#83a9e6;--z3:#4a7fd3;--z4:#0a4bb0;--z5:#062a66;--tief:#3f3fc4;--rem:#a855d8;--leicht:#4aa3e0;--score:#5a8a00;--fehlt:#d8dde2;--flamme:#a34500;--flbg:#ffdcc2;--r1:#cf1b34;--r2:#b07c00;--r3:#0f7f5a;--himmel:var(--bg)}
+[data-t=dark][data-d=scheibe],[data-t=dark] [data-d=scheibe]{--bg:#0b0d10;--fl:#181c21;--text:#f2f5f7;--leise:#a2adb8;--linie:#343c45;--ak:#79aeff;--ak2:#16294a;--auf:#07142b;--gut:#5fd392;--z0:#434c56;--z1:#1d3a69;--z2:#2f5da6;--z3:#4f86da;--z4:#79aeff;--z5:#c3dbff;--tief:#6a63ee;--rem:#c47be4;--leicht:#1c9ab8;--score:#8aa938;--fehlt:#343c45;--flamme:#ffa366;--flbg:#4a2c1a;--r1:#f0455b;--r2:#c48a0a;--r3:#25a878;--himmel:var(--bg)}
+:root[data-d=scheibe] h1{font-size:2rem;font-weight:700;letter-spacing:0;line-height:1.05}
+:root[data-d=scheibe] h2,:root[data-d=scheibe] .dk h2{font-size:1.375rem;font-weight:700}
+:root[data-d=scheibe] h3{font-size:1.25rem;font-weight:700;line-height:1.2}
+:root[data-d=scheibe] .kopfh h1{font-size:2.75rem}
+:root[data-d=scheibe] .uebung h1{font-size:1.875rem}
+:root[data-d=scheibe] :is(.wert b,.rz b,.koerper b,.nr,.timer,.bpm,.satz input,.mitte,.mitte2,.dr b,.zeile>b){font-family:var(--titel);letter-spacing:0;font-weight:700}
+:root[data-d=scheibe] .wert b{font-size:2rem;line-height:1.15}
+:root[data-d=scheibe] .rz b{font-size:1.625rem;line-height:1.1}
+:root[data-d=scheibe] .satz input,:root[data-d=scheibe] .nr{font-size:1.5rem}
+:root[data-d=scheibe] .k.h{font-weight:700}
+:root[data-d=scheibe] nav button[aria-current=page]{background:var(--ak);color:var(--auf)}
+:root[data-d=scheibe] nav button[aria-current=page]::before{display:none}
+:root[data-d=scheibe] nav button{max-width:none}
+:root[data-d=scheibe] .partien button,:root[data-d=scheibe] .tfuss .k{border-radius:var(--rk)}
+[data-d=nachtruhe]{--rk:16px;--rb:26px;--schrift:Nunito,system-ui,sans-serif;--titel:Nunito,system-ui,sans-serif;--schatten:0 6px 22px #3b3a8a14;--rand:transparent;--bg:#e9eaf8;--fl:#ffffff;--text:#23234a;--leise:#5c5d85;--linie:#d3d4ec;--ak:#5145c4;--ak2:#e8e5fc;--auf:#ffffff;--gut:#1b7a63;--z0:#cfd0e8;--z1:#d3cdf6;--z2:#aea4ec;--z3:#8074da;--z4:#5145c4;--z5:#2a2180;--tief:#3f3fc4;--rem:#a855d8;--leicht:#4aa3e0;--score:#5a8a00;--fehlt:#dcddf0;--flamme:#9c4a00;--flbg:#ffe2c4;--r1:#c43d7e;--r2:#a8760f;--r3:#1782a8;--himmel:#d9dbf6}
+[data-t=dark][data-d=nachtruhe],[data-t=dark] [data-d=nachtruhe]{--bg:#121330;--fl:#1e2046;--text:#eeeefc;--leise:#abadd6;--linie:#383b6c;--ak:#f4c97a;--ak2:#3b3454;--auf:#2a1d05;--gut:#74d6b8;--z0:#474a7c;--z1:#5a4c49;--z2:#8a7050;--z3:#bf9a62;--z4:#f4c97a;--z5:#ffe9c4;--tief:#6a63ee;--rem:#c47be4;--leicht:#1c9ab8;--score:#8aa938;--fehlt:#383b6c;--flamme:#ffa366;--flbg:#4a2c1a;--r1:#e5659f;--r2:#c48d2c;--r3:#3a9fd0;--schatten:none;--rand:#34376b;--himmel:#25285e}
+:root[data-d=nachtruhe] body{background:linear-gradient(var(--himmel),var(--bg) 340px) no-repeat var(--bg)}
+:root[data-d=nachtruhe] h1{font-weight:800}
+:root[data-d=nachtruhe] h2,:root[data-d=nachtruhe] h3{font-weight:800}
+:root[data-d=nachtruhe] b,:root[data-d=nachtruhe] .k.h{font-weight:700}
+:root[data-d=nachtruhe] .k,:root[data-d=nachtruhe] .seg,:root[data-d=nachtruhe] .timer,:root[data-d=nachtruhe] .pf,:root[data-d=nachtruhe] .ik{border-radius:99px}
+:root[data-d=nachtruhe] .seg button{border:0}
+:root[data-d=nachtruhe] .wo button{border-radius:18px}
+:root[data-d=nachtruhe] nav{inset:auto 14px calc(10px + env(safe-area-inset-bottom));border:1px solid var(--rand);border-radius:99px;box-shadow:0 8px 30px #1a1a4a40;padding:0 6px;max-width:560px;margin:auto}
+:root[data-d=nachtruhe] nav button[aria-current=page]::before{inset:7px 10%;width:auto;height:auto;border-radius:99px;background:var(--ak2);z-index:-1}
+:root[data-d=nachtruhe] nav button{isolation:isolate;height:58px}
+:root[data-d=nachtruhe] .box:not(.menue){padding:18px}
+:root[data-d=nachtruhe] .mb,:root[data-d=nachtruhe] .mb i{border-radius:9px}
+:root[data-d=nachtruhe] .live{background:var(--bg)}
+:root[data-d=nachtruhe] main:not(.imtraining){padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+:root[data-d=nachtruhe] .mini,:root[data-d=nachtruhe] .ub{border-radius:18px}
+:root[data-d=nachtruhe] #meldung{bottom:calc(90px + env(safe-area-inset-bottom))}
+:root[data-d=nachtruhe] .hak{border-radius:99px;width:44px}
+[data-d=waldlauf]{--rk:12px;--rb:20px;--schrift:Figtree,system-ui,sans-serif;--titel:'Bricolage Grotesque',Figtree,sans-serif;--schatten:none;--rand:#c5d2c4;--bg:#dfe8dd;--fl:#f6faf4;--text:#17261d;--leise:#4c5f52;--linie:#c5d2c4;--ak:#1c6644;--ak2:#d3e8d6;--auf:#ffffff;--gut:#0f6b8c;--z0:#c3cfc3;--z1:#bcdcc2;--z2:#87bd97;--z3:#4d9169;--z4:#1c6644;--z5:#0c3a25;--tief:#3f3fc4;--rem:#a855d8;--leicht:#4aa3e0;--score:#4f7d00;--fehlt:#d2ddd1;--flamme:#9a4300;--flbg:#f8d9ba;--r1:#c92f66;--r2:#b7791f;--r3:#0b8fac;--himmel:var(--bg)}
+[data-t=dark][data-d=waldlauf],[data-t=dark] [data-d=waldlauf]{--bg:#0f1813;--fl:#18251e;--text:#e9f2ea;--leise:#a0b5a6;--linie:#30443a;--ak:#8fd3a4;--ak2:#1f3b2b;--auf:#0b2115;--gut:#6cc3e6;--z0:#3d5246;--z1:#24492f;--z2:#3d7450;--z3:#62a278;--z4:#8fd3a4;--z5:#d3f2da;--tief:#6a63ee;--rem:#c47be4;--leicht:#1c9ab8;--score:#8aa938;--fehlt:#30443a;--flamme:#ffa366;--flbg:#4a2c1a;--r1:#ea4c7c;--r2:#c07f1a;--r3:#2f9bd8;--rand:#2c3f34;--himmel:var(--bg)}
+:root[data-d=waldlauf] h1{font-weight:700;font-size:1.75rem;letter-spacing:-.02em}
+:root[data-d=waldlauf] h2,:root[data-d=waldlauf] h3{font-weight:700}
+:root[data-d=waldlauf] .box,:root[data-d=waldlauf] .wert{box-shadow:none}
+:root[data-d=waldlauf] .wert,:root[data-d=waldlauf] .wo.gross{border:1px solid var(--rand)}
+:root[data-d=waldlauf] nav{background:var(--bg);border-top-color:var(--rand)}
+:root[data-d=waldlauf] nav button[aria-current=page]::before{top:8px;width:52px;height:38px;border-radius:14px;background:var(--ak2);z-index:-1}
+:root[data-d=waldlauf] nav button{isolation:isolate}
+:root[data-d=waldlauf] .k.h{border-radius:99px;padding-inline:18px}
+:root[data-d=waldlauf] .seg button[aria-pressed=true],:root[data-d=waldlauf] .partien button[aria-pressed=true]{background:var(--ak);color:var(--auf);border-color:var(--ak)}
+:root[data-d=waldlauf] .kopfh h1{letter-spacing:-.035em;font-size:2.5rem}
+:root[data-d=waldlauf] .uebung h1{font-size:1.5rem}

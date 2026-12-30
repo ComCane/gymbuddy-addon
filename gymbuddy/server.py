@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.11.0"
+VERSION = "0.12.0"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -1069,6 +1069,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "api/essen":
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             return self.reply(essen(wer, q.get("tag", [""])[0]))
+        if path == "designs.css":
+            with open(os.path.join(HERE, "designs.css"), "rb") as f:
+                return self.reply(f.read(), kind="text/css; charset=utf-8")
+        if re.fullmatch(r"schrift/[a-z0-9-]+\.woff2", path) and os.path.isfile(os.path.join(HERE, path)):
+            return self.datei(os.path.join(HERE, path), "font/woff2")
         if path == "zxing.js":
             return self.datei(os.path.join(HERE, "zxing.min.js"), "text/javascript; charset=utf-8")
         if path == "api/anleitung":

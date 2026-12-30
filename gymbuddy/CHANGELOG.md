@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.12.0
+- Essen eintragen: vier Symbole für Barcode, Foto oder Text, Kochbuch und Favoriten, darunter „Zuletzt gegessen“. Der Stern an einem Eintrag macht ihn zum Favoriten
+- Drei weitere Designs im Menü unter „Darstellung“: Scheibe, Nachtruhe und Waldlauf, jeweils hell und dunkel. Gilt je Gerät
+- Die Zurück-Geste des Handys schließt Fenster und führt eine Ebene zurück, statt die App zu verlassen
+- Fenster kommen auf dem Handy von unten und schließen auch mit einem Tipp daneben. Überall dasselbe X und derselbe Zurück-Pfeil
+- Größere Tippflächen, einheitliche Schriftgrößen und Abstände. Meldungen erscheinen auch über offenen Fenstern
+- Ernährung: alle Mahlzeiten in einer Karte, Eintragen über das Plus
+- Verlauf: die letzten 8 Trainings, der Rest auf Tippen
+
 ## 0.11.0
 - Schlafscore bis 100 Punkte aus Dauer, Regelmäßigkeit, Durchschlafen, Schlafphasen, Erholung und deinem Gefühl
 - Neuer Reiter „Schlaf“ in der unteren Leiste, ausblendbar im Menü unter „Darstellung“
