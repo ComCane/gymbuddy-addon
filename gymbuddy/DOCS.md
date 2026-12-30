@@ -1,4 +1,4 @@
-# Trainingsbuch
+# GymBuddy
 
 Trainingspläne, Sätze mit Live-Puls, Belastung und die Werte aus Google Health an einem Ort. Alle Trainingsdaten liegen in den Daten dieser App und sind in Home-Assistant-Backups enthalten, sofern Apps dort mitgesichert werden. Jede in Home Assistant angemeldete Person hat eigene Pläne, Übungen und Trainings.
 
@@ -35,4 +35,4 @@ Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls,
 Die Werte sind Schätzungen für das Training und keine medizinische Messung.
 
 ## Sensoren in Home Assistant
-Die App legt pro Person `sensor.trainingsbuch_<name>_letztes_training` und `sensor.trainingsbuch_<name>_belastung_7_tage` an. Unter „Mehr“ lässt sich das abschalten.
+Die App legt pro Person `sensor.gymbuddy_<name>_letztes_training` und `sensor.gymbuddy_<name>_belastung_7_tage` an. Unter „Mehr“ lässt sich das abschalten.

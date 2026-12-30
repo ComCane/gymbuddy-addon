@@ -1,4 +1,4 @@
-"""Trainingsbuch: Server der Home-Assistant-App. Nur Standardbibliothek.
+"""GymBuddy: Server der Home-Assistant-App. Nur Standardbibliothek.
 
 Alles Persönliche ist nach der in Home Assistant angemeldeten Person getrennt.
 """
@@ -18,7 +18,7 @@ ARTEN = {"plan", "uebung", "training", "profil"}
 BILD = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif"}
 LOCK = threading.RLock()
 os.makedirs(os.path.join(DATA, "bilder"), exist_ok=True)
-DB = sqlite3.connect(os.path.join(DATA, "trainingsbuch.db"), check_same_thread=False)
+DB = sqlite3.connect(os.path.join(DATA, "gymbuddy.db"), check_same_thread=False)
 DB.executescript("""
 PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS doc(person TEXT, art TEXT, id TEXT, data TEXT, zeit REAL, PRIMARY KEY(person, art, id));
@@ -188,7 +188,7 @@ def gesundheit(person):
         ab = (datetime.date.today() - datetime.timedelta(days=30)).isoformat()
         for tag, key, n in DB.execute("SELECT tag,wert,zahl FROM tageswert WHERE person=? AND tag>=? ORDER BY tag", (person, ab)):
             trend.setdefault(key, []).append([tag, n])
-    eigene = lambda i: not i.startswith("sensor.trainingsbuch_")
+    eigene = lambda i: not i.startswith("sensor.gymbuddy_")
     kandidaten = {k: [{"id": i, "name": (e.get("attributes") or {}).get("friendly_name") or i} for i, e in sorted(states.items()) if eigene(i) and passt(k, e)][:40] for k in WERTE}
     besitzer = next((r[0] for r in DB.execute("SELECT person FROM doc WHERE art='profil'") if r[0] != person and profil(r[0]).get("google")), None)
     return {"werte": werte, "google": bool(google), "vergeben": bool(besitzer), "kandidaten": kandidaten, "trend": trend}
@@ -276,7 +276,7 @@ def melden(person):
     with LOCK:
         r = DB.execute("SELECT name FROM person WHERE id=?", (person,)).fetchone()
     name = (r and r[0]) or "ich"
-    basis = "/states/sensor.trainingsbuch_" + (slug(name) or "ich")
+    basis = "/states/sensor.gymbuddy_" + (slug(name) or "ich")
     fertig = sorted((t for t in docs(person, "training") if t.get("ende")), key=lambda t: t["start"])
     woche = [t for t in fertig if t["start"] > time.time() - 7 * 86400]
     aw = lambda t: t.get("auswertung") or {}
@@ -284,11 +284,11 @@ def melden(person):
         if fertig:
             t = fertig[-1]
             ha(basis + "_letztes_training", {"state": datetime.datetime.fromtimestamp(t["ende"], datetime.timezone.utc).isoformat(), "attributes": {
-                "friendly_name": f"Trainingsbuch {name} letztes Training", "device_class": "timestamp", "icon": "mdi:dumbbell", "training": t.get("name"),
+                "friendly_name": f"GymBuddy {name} letztes Training", "device_class": "timestamp", "icon": "mdi:dumbbell", "training": t.get("name"),
                 "dauer_min": round(aw(t).get("dauer", 0) / 60), "volumen_kg": aw(t).get("volumen"), "puls_schnitt": aw(t).get("puls_schnitt"),
                 "puls_max": aw(t).get("puls_max"), "belastung": aw(t).get("belastung"), "trimp": aw(t).get("trimp")}})
         ha(basis + "_belastung_7_tage", {"state": sum(aw(t).get("belastung") or 0 for t in woche), "attributes": {
-            "friendly_name": f"Trainingsbuch {name} Belastung 7 Tage", "state_class": "measurement", "icon": "mdi:weight-lifter", "trainings": len(woche)}})
+            "friendly_name": f"GymBuddy {name} Belastung 7 Tage", "state_class": "measurement", "icon": "mdi:weight-lifter", "trainings": len(woche)}})
     except Fail:
         pass
 
@@ -398,9 +398,9 @@ class Handler(BaseHTTPRequestHandler):
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             return self.reply({"werte": puls(wer, q.get("training", [""])[0])})
         if path == "api/sicherung":
-            alles = {"schema": 1, "art": "trainingsbuch-sicherung", **{a: docs(wer, a) for a in sorted(ARTEN)}}
+            alles = {"schema": 1, "art": "gymbuddy-sicherung", **{a: docs(wer, a) for a in sorted(ARTEN)}}
             alles["puls"] = {t["id"]: puls(wer, t["id"]) for t in alles["training"]}
-            return self.reply(json.dumps(alles, ensure_ascii=False, indent=1).encode(), extra={"Content-Disposition": 'attachment; filename="trainingsbuch-sicherung.json"'})
+            return self.reply(json.dumps(alles, ensure_ascii=False, indent=1).encode(), extra={"Content-Disposition": 'attachment; filename="gymbuddy-sicherung.json"'})
         raise Fail("Nicht gefunden", 404)
 
     def post(self, path):
@@ -460,5 +460,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=hintergrund, daemon=True).start()
-    print("Trainingsbuch", VERSION, "läuft.")
+    print("GymBuddy", VERSION, "läuft.")
     ThreadingHTTPServer(("0.0.0.0", 8099), Handler).serve_forever()
