@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.6.0
+- Ernährung: großer Tageskopf mit Pfeilen und Wochenleiste, jeder Tag mit Kalorienring. Kommende Tage zeigen das geplante Essen aus WhatsToCook
+- Bedarf und Makroziele öffnen sich über das Zahnrad in der Übersicht
+- Intervallfasten, wenn du es unter „Ich“ einschaltest: Essensfenster mit Restzeit, ausgelassene Mahlzeiten sind eingeklappt, Fastentage wählbar
+
 ## 0.5.0
 - Startseite mit Ringen für drei Tagesziele deiner Wahl, dazu Tagesansicht mit Stundenverlauf und Kalender
 - Bereiche und Kacheln auf „Heute“ lassen sich per Ziehen anordnen und ausblenden

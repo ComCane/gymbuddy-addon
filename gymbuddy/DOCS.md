@@ -15,6 +15,9 @@ Standard sind 6 bis 8 Wiederholungen, bei Körpergewicht, Widerstandsband, Zusat
 ## Ernährung
 Der Bedarf lässt sich nach Mifflin-St Jeor, Harris-Benedict, Katch-McArdle, Cunningham, mit dem Grundumsatz der Waage oder aus dem gemessenen Gesamtverbrauch des Bands berechnen. Das Ziel sinkt nie unter den Grundumsatz, außer du gibst feste Kalorien ein. Ist die App WhatsToCook (ab 1.15.0) installiert, liest GymBuddy dort Wochenplan und Nährwerte und fragt nach, ob du das Geplante gegessen hast. GymBuddy ändert in WhatsToCook nichts.
 
+## Intervallfasten
+Unter „Ich“ einschaltbar, mit den Rhythmen 12:12, 14:10, 16:8 und 18:6, Essensfenster, ausgelassenen Mahlzeiten und Fastentagen. Das Kalorienziel ändert sich dadurch nicht. Eintragen lässt sich auch in einer ausgelassenen Mahlzeit.
+
 ## Pläne aus einer Datei
 Unter „Training“ lädt „Plan-Datei laden“ eine JSON-Datei: `{"art":"gymbuddy-plaene","plaene":[{"name":"Push","uebungen":[{"uebung":"gv-0025","saetze":3,"pause":90,"kg":60}]}]}`
 
