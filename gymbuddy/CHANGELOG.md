@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.8.0
+- Alle 1.324 Übungen haben deutsche Namen, die Suche findet auch die englischen
+- Anleitungen auf Deutsch: Fehlt die Übersetzung, macht sie Claude beim ersten Öffnen über WhatsToCook. Danach ist sie gespeichert
+- Ausweichübungen: Im Plan lassen sich ähnliche Übungen zusammenfassen. Im Training wählst du, welche du machst
+- Aufwärmsatz: im Training oder von selbst eingeplant. Er zählt nicht für Steigerung und bewegtes Gewicht
+- Satzpausen unter „Ich“ bei „Training“: nach dem Aufwärmsatz, nach jedem Satz und bis zur nächsten Übung. Sie ersetzen die Pausen in den Plänen
+
 ## 0.7.1
 - Steigende Gewichte von Satz zu Satz: Die Empfehlung hebt nur den schwersten Satz an, die leichteren Sätze davor bleiben
 - Plan-Dateien können eigene Übungen mit Bild, deutsche Namen und Gewichte je Satz enthalten

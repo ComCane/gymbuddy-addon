@@ -12,6 +12,14 @@ Die Installation lädt einmalig rund 140 MB Übungsbilder aus dem Projekt exerci
 ## Wiederholungsziel und Steigerung
 Standard sind 6 bis 8 Wiederholungen, bei Körpergewicht, Widerstandsband, Zusatzgewicht und allen Übungen ohne Gewicht 12 bis 15. Liegen beim letzten Mal alle Sätze mit dem höchsten Gewicht über dem Ziel, empfiehlt GymBuddy mehr: Maschine 5 kg, Kabelzug 1 kg, Kurzhantel 2 kg, Langhantel, SZ-Stange und Multipresse 2,5 kg. Ab 3 Wiederholungen über dem Ziel sind es zwei Schritte, ab 5 drei. Zweimal unter dem Ziel mit demselben Gewicht heißt ein Schritt zurück. Ziel und Schritt lassen sich in jeder Übung ändern. Bei Maschinen mit Unterstützung („Assisted“) sinkt das Gewicht, statt zu steigen.
 
+## Ausweichübungen, Aufwärmsatz und Pausen
+Unter „Training“ bei einem Plan auf „Ändern“ tippen. „Ähnliche zusammenfassen“ fasst gleiche Bewegungen zusammen, „Mit voriger zusammenfassen“ und „Lösen“ ordnen einzelne Übungen zu. Im Training steht dann zur Wahl, welche dran ist. Vorgeschlagen wird die zuletzt gemachte. Jede behält ihr eigenes Gewicht und ihre eigene Steigerung. Beim Wechsel mitten in einer Übung bleiben erledigte Sätze erhalten.
+
+Pausen und Aufwärmsatz stehen unter „Ich“ bei „Training“. Voreingestellt sind 1 Minute nach dem Aufwärmsatz, 2 Minuten nach einem Satz und 3 Minuten bis zur nächsten Übung.
+
+## Anleitungen auf Deutsch
+Die englischen Anleitungen des Datensatzes übersetzt Claude beim ersten Öffnen und gleicht sie mit dem Bild ab. Das läuft über den Schlüssel aus WhatsToCook und kostet pro Übung einmalig einen kleinen Betrag. Ohne Schlüssel bleibt der englische Text stehen.
+
 ## Ernährung
 Der Bedarf lässt sich nach Mifflin-St Jeor, Harris-Benedict, Katch-McArdle, Cunningham, mit dem Grundumsatz der Waage oder aus dem gemessenen Gesamtverbrauch des Bands berechnen. Das Ziel sinkt nie unter den Grundumsatz, außer du gibst feste Kalorien ein. Ist die App WhatsToCook (ab 1.15.0) installiert, liest GymBuddy dort Wochenplan und Nährwerte und fragt nach, ob du das Geplante gegessen hast. GymBuddy ändert in WhatsToCook nichts.
 
@@ -24,7 +32,7 @@ Fotos und Beschreibungen wertet Claude aus, über den Schlüssel, der in WhatsTo
 Unter „Ich“ einschaltbar, mit den Rhythmen 12:12, 14:10, 16:8 und 18:6, Essensfenster, ausgelassenen Mahlzeiten und Fastentagen. Das Kalorienziel ändert sich dadurch nicht. Eintragen lässt sich auch in einer ausgelassenen Mahlzeit.
 
 ## Pläne aus einer Datei
-Unter „Training“ lädt „Plan-Datei laden“ eine JSON-Datei: `{"art":"gymbuddy-plaene","plaene":[{"name":"Push","uebungen":[{"uebung":"gv-0025","saetze":3,"pause":90,"kg":60}]}]}`
+Unter „Training“ lädt „Plan-Datei laden“ eine JSON-Datei: `{"art":"gymbuddy-plaene","plaene":[{"name":"Push","uebungen":[{"uebung":"gv-0025","saetze":3,"kg":60,"alt":[{"uebung":"gv-0289","saetze":3,"kg":24}]}]}]}`
 
 ## Live-Puls mit Fitbit Air
 Das Band sendet den Puls wie ein Brustgurt über Bluetooth. Die App liest ihn direkt am Handy.
