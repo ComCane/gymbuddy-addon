@@ -15,6 +15,11 @@ Standard sind 6 bis 8 Wiederholungen, bei Körpergewicht, Widerstandsband, Zusat
 ## Ernährung
 Der Bedarf lässt sich nach Mifflin-St Jeor, Harris-Benedict, Katch-McArdle, Cunningham, mit dem Grundumsatz der Waage oder aus dem gemessenen Gesamtverbrauch des Bands berechnen. Das Ziel sinkt nie unter den Grundumsatz, außer du gibst feste Kalorien ein. Ist die App WhatsToCook (ab 1.15.0) installiert, liest GymBuddy dort Wochenplan und Nährwerte und fragt nach, ob du das Geplante gegessen hast. GymBuddy ändert in WhatsToCook nichts.
 
+## Barcode und Foto
+Beim Eintragen einer Mahlzeit stehen „Barcode“ und „Foto oder Text“. Der Scanner fragt nur mit dem Strichcode bei Open Food Facts (https://world.openfoodfacts.org, Datenbank unter ODbL) nach und merkt sich gefundene Produkte 30 Tage. Selbst eingetragene Produkte gelten für alle Personen in GymBuddy und gehen vor. Die Kamera läuft nur über die https-Adresse.
+
+Fotos und Beschreibungen wertet Claude aus, über den Schlüssel, der in WhatsToCook hinterlegt ist. Sie gehen dafür an Anthropic und verbrauchen Guthaben dieses Schlüssels. GymBuddy speichert Fotos nicht. Die Werte sind Schätzungen. Barcodes liest, wo der Browser es nicht selbst kann, die Bibliothek ZXing (Apache-Lizenz 2.0).
+
 ## Intervallfasten
 Unter „Ich“ einschaltbar, mit den Rhythmen 12:12, 14:10, 16:8 und 18:6, Essensfenster, ausgelassenen Mahlzeiten und Fastentagen. Das Kalorienziel ändert sich dadurch nicht. Eintragen lässt sich auch in einer ausgelassenen Mahlzeit.
 

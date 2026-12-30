@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.7.0
+- Barcode scannen: mit der Kamera, per Foto oder mit den Ziffern. Die Nährwerte kommen von Open Food Facts, die Menge gibst du in Gramm oder Milliliter an
+- Foto oder Text auswerten: Claude schätzt Bestandteile, Mengen und Nährwerte. Vor dem Eintragen lässt sich alles ändern. Braucht WhatsToCook ab 1.16.0 mit hinterlegtem Claude-Schlüssel
+- Unbekanntes Produkt: Nährwerttabelle fotografieren oder eintippen, beim nächsten Scan kennt GymBuddy es
+
 ## 0.6.0
 - Ernährung: großer Tageskopf mit Pfeilen und Wochenleiste, jeder Tag mit Kalorienring. Kommende Tage zeigen das geplante Essen aus WhatsToCook
 - Bedarf und Makroziele öffnen sich über das Zahnrad in der Übersicht
