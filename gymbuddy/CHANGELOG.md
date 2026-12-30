@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.9.1
+- Trainingsansicht kompakter: flachere Satzzeilen, die Pausenzeile mit „+30 s“ und „Überspringen“ ist weg
+- Ist die Pause vorbei, steht in der Uhr „LOS!“
+- Notiz je Übung über die drei Punkte. Sie steht grau unter dem Namen
+- Kurzhantel und Kettlebell: Über den Gewichten steht, ob sie je Hantel, gesamt oder für eine einzelne Hantel gelten. Umstellen geht über die drei Punkte
+- Bewegtes Gewicht zählt bei „je Hantel“ beide Hanteln, auch für frühere Trainings
+
 ## 0.9.0
 - Neue Trainingsansicht: oben Puls mit Zone und Uhr, darunter Muskelpartien, Übungen mit Varianten und die Sätze der gewählten Übung
 - „Weiter“ springt zur nächsten offenen Übung, „+“ hängt einen Satz an, der Doppelhaken erledigt alle Sätze der Übung

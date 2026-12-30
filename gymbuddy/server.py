@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.9.0"
+VERSION = "0.9.1"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -710,11 +710,29 @@ def grenzen(person):
 ZONEN = [0.5, 0.6, 0.7, 0.8, 0.9]
 
 
+def hanteln(u):
+    """Eigene Übungen: zwei Hanteln, außer der Name spricht für eine. Beim Katalog steht es in den Daten."""
+    if u.get("geraet") not in ("Kurzhantel", "Kettlebell") or u.get("erfassung") != "gewicht_wdh":
+        return None
+    return u.get("hanteln") or (1 if re.search(r"einarm|goblet|überz|pullover|one.arm|single.arm|eine hantel", (u.get("name_de") or u.get("name") or ""), re.I) else 2)
+
+
+def bewegt(person):
+    """Rechnet das bewegte Gewicht eines Trainings. Gilt die Angabe je Hantel, zählen beide."""
+    art, eigene = profil(person).get("gewichtsart") or {}, {u["id"]: u for u in docs(person, "uebung")}
+
+    def faktor(i):
+        u = eigene.get(i) or UEBUNGEN.get(i) or {}
+        h = hanteln(u) if i in eigene else u.get("hanteln")
+        return 2 if h and art.get(i, "je" if h == 2 else "eine") == "je" else 1
+    return lambda t: round(sum(faktor(u.get("uebung")) * (s.get("kg") or 0) * (s.get("wdh") or 0) for u in t.get("uebungen", [])
+                               for s in u.get("saetze", []) if s.get("fertig") and not s.get("warm")), 1)
+
+
 def auswerten(t, werte, hfmax, ruhe, weiblich=False):
     start, ende = t.get("start") or 0, t.get("ende") or t.get("start") or 0
     saetze = [s for u in t.get("uebungen", []) for s in u.get("saetze", []) if s.get("fertig") and not s.get("warm")]
-    out = {"dauer": max(0, round(ende - start)), "saetze": len(saetze),
-           "volumen": round(sum((s.get("kg") or 0) * (s.get("wdh") or 0) for s in saetze), 1)}
+    out = {"dauer": max(0, round(ende - start)), "saetze": len(saetze)}
     if t.get("rpe"):
         out["belastung"] = round(t["rpe"] * out["dauer"] / 60)  # Session-RPE nach Foster
     werte = [(x, b) for x, b in werte if 30 <= b <= 230 and start - 5 <= x <= ende + 90]
@@ -762,6 +780,7 @@ def abschliessen(person, key):
         raise Fail("Das Training läuft noch.")
     hfmax, ruhe = grenzen(person)
     t["auswertung"] = auswerten(t, puls(person, key), hfmax, ruhe, profil(person).get("geschlecht") == "w")
+    t["auswertung"]["volumen"] = bewegt(person)(t)
     setze(person, "training", key, t)
     threading.Thread(target=melden, args=(person,), daemon=True).start()
     return t
@@ -787,7 +806,7 @@ def melden(person):
             t = fertig[-1]
             ha(basis + "_letztes_training", {"state": datetime.datetime.fromtimestamp(t["ende"], datetime.timezone.utc).isoformat(), "attributes": {
                 "friendly_name": f"GymBuddy {name} letztes Training", "device_class": "timestamp", "icon": "mdi:dumbbell", "training": t.get("name"),
-                "dauer_min": round(aw(t).get("dauer", 0) / 60), "volumen_kg": aw(t).get("volumen"), "puls_schnitt": aw(t).get("puls_schnitt"),
+                "dauer_min": round(aw(t).get("dauer", 0) / 60), "volumen_kg": bewegt(person)(t), "puls_schnitt": aw(t).get("puls_schnitt"),
                 "puls_max": aw(t).get("puls_max"), "belastung": aw(t).get("belastung"), "trimp": aw(t).get("trimp")}})
         ha(basis + "_belastung_7_tage", {"state": sum(aw(t).get("belastung") or 0 for t in woche), "attributes": {
             "friendly_name": f"GymBuddy {name} Belastung 7 Tage", "state_class": "measurement", "icon": "mdi:weight-lifter", "trainings": len(woche)}})
@@ -912,8 +931,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.datei(os.path.join(DATA, "bilder", m[1]), BILD[m[2]])
         if path == "api/stand":
             hfmax, ruhe = grenzen(wer)
-            return self.reply({"version": VERSION, "person": name, "uebungen": docs(wer, "uebung"), "plaene": docs(wer, "plan"),
-                               "trainings": sorted(docs(wer, "training"), key=lambda t: -(t.get("start") or 0)),
+            kg, trainings = bewegt(wer), sorted(docs(wer, "training"), key=lambda t: -(t.get("start") or 0))
+            for t in trainings:  # die Gewichtsangabe lässt sich nachträglich ändern
+                if t.get("auswertung"):
+                    t["auswertung"]["volumen"] = kg(t)
+            return self.reply({"version": VERSION, "person": name, "uebungen": [{**u, "hanteln": hanteln(u)} for u in docs(wer, "uebung")], "plaene": docs(wer, "plan"),
+                               "trainings": trainings,
                                "profil": profil(wer), "hfmax": hfmax, "ruhe": ruhe})
         if path == "api/gesundheit":
             return self.reply(gesundheit(wer))

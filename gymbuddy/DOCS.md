@@ -12,6 +12,8 @@ Die Installation lädt einmalig rund 140 MB Übungsbilder aus dem Projekt exerci
 ## Training und Statistik
 Oben stehen Puls, Zone, Trainingsdauer und Pause. Darunter wählst du Muskelpartie und Übung, „oder“ trennt Varianten. Ein Haken ohne eingetippte Wiederholungen übernimmt den grauen Vorschlag. Der Pfeil oben links verlässt nur die Ansicht, das Training läuft weiter. „Training beenden“ steht im Menü mit den drei Punkten und nach der letzten Übung unten rechts.
 
+Ein Tipp auf die Uhr startet oder beendet eine Pause. Ist sie vorbei, steht dort „LOS!“. Über die drei Punkte neben der Übung legst du eine Notiz an und stellst bei Hanteln ein, wie das Gewicht gemeint ist: je Hantel, gesamt oder nur eine Hantel. „Je Hantel“ zählt beim bewegten Gewicht doppelt.
+
 „Verlauf“ zeigt Trainings, Sätze, bewegtes Gewicht, Trainingszeit und Puls je Zeitraum. Aufwärmsätze zählen nicht mit. Ein Tipp auf ein Training öffnet die Einzelheiten.
 
 ## Wiederholungsziel und Steigerung
