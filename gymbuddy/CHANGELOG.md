@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.3.1
+- App-Installation startet direkt aus GymBuddy, ohne Zwischenseite. Klappt der Knopf nicht, installiert auch das Chrome-Menü GymBuddy statt Home Assistant
+
 ## 0.3.0
 - Körperfett und Muskelmasse mit Langzeitverlauf
 - Renpho-Waage: Ist sie in Home Assistant eingebunden, unter „Mehr“ einmal die eigene Person antippen, dann kommen die Werte direkt von dort
