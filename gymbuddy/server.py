@@ -12,9 +12,11 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 MAX_BODY = 6_000_000
-ARTEN = {"plan", "uebung", "training", "profil"}
+ARTEN = {"plan", "uebung", "training", "profil", "essen"}
+# Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
+KOCHBUCH = os.environ.get("TB_KOCHBUCH", "http://e2b79a01-kochbuch:8099")
 BILD = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif"}
 LOCK = threading.RLock()
 os.makedirs(os.path.join(DATA, "bilder"), exist_ok=True)
@@ -97,6 +99,7 @@ WERTE = {
     "schritte": (r"steps|schritte", r"sensor$"),
     "zonenminuten": (r"active_zone_minutes|aktivzonen|zonenminuten", r"cardio|peak|fat|spitze|fett"),
     "aktivkalorien": (r"active_calories|aktive_kalorien|aktivkalorien|aktiv_verbrannt", None),
+    "gesamtkalorien": (r"total_calories|insgesamt_verbrannt|gesamtkalorien", r"aufnahme|intake"),
     "distanz": (r"distance|distanz|strecke", None),
     "spo2": (r"oxygen_saturation|sauerstoff|spo2", None),
     "atem": (r"respiratory_rate|atemfrequenz", None),
@@ -251,6 +254,13 @@ def echte_messungen(zeilen, bekannt, letzte):
     return out
 
 
+def nur_gemessen(m):
+    """Eine Waage ohne Körperanalyse misst nur das Gewicht. Was Renpho dazu als Fett und Muskeln liefert, ist aus dem Gewicht
+    gerechnet. Kommen später Werte je Körperteil, zählen diese Angaben erst ab dort."""
+    ab = next((t for t, d in m if any(k in d for k in TEILE)), None)
+    return [(t, d if ab is None or t >= ab else {k: d[k] for k in ("gewicht", "tag") if k in d}) for t, d in m]
+
+
 def messungen(z):
     ids, letzte = waage(z)
     if not ids:
@@ -260,7 +270,7 @@ def messungen(z):
     with LOCK:
         alt = lies()
     if _waage.get(w, (0, 0))[0] == letzte and time.time() - _waage[w][1] < 6 * 3600:
-        return alt
+        return nur_gemessen(alt)
     try:
         ab = alt[-1][0] - 30 * 86400 if alt else time.time() - 3700 * 86400  # 30 Tage zurück: Messungen kommen manchmal verspätet an
         j = ha("/services/recorder/get_statistics?return_response", {"start_time": datetime.datetime.fromtimestamp(ab).strftime("%Y-%m-%d %H:00:00"), "statistic_ids": sorted(ids.values()), "period": "hour", "types": ["max", "mean", "min"]})
@@ -280,7 +290,7 @@ def messungen(z):
         _waage[w] = (letzte, time.time() if alt else 0)
     except (Fail, ValueError, TypeError, KeyError) as f:
         print("Waage:", repr(f))
-    return alt
+    return nur_gemessen(alt)
 
 
 def brueche(m):
@@ -294,6 +304,13 @@ def brueche(m):
         if teile(a) != teile(b) or sprung and u - t < 60 * 86400:
             out.append(b["tag"])
     return out
+
+
+def groesse(z, kg):
+    """Körpergröße in cm aus dem BMI der Waage, als Vorschlag für das Profil."""
+    e = _cache["states"].get(z["gewicht"]["entity_id"].removesuffix("_weight") + "_bmi")
+    n = zahl(e, "") if e else None
+    return round(math.sqrt(kg / n) * 100) if n and 10 < n < 80 else None
 
 
 def koerper(z):
@@ -318,7 +335,7 @@ def koerper(z):
             da = lambda ds: [d for d in ds if all(f"{x}_{w}" in d for x in xs)]
             if da([letzte]):
                 teile.setdefault(g, {})[w] = {"zahl": round(f(letzte), 2), "diff": round(mittel(da(neu), f) - mittel(da(vor), f), 2) if da(vor) else None}
-    return {"letzte": {**letzte, "zeit": ende}, "seit": br[-1] if br else None, "anzahl": len(m), "teile": teile,
+    return {"letzte": {**letzte, "zeit": ende}, "seit": br[-1] if br else None, "anzahl": len(seit), "teile": teile, "groesse": groesse(z, letzte["gewicht"]),
             "vergleich": {"neu": len(neu), "vor": len(vor), "von": vor[0]["tag"], "bis": vor[-1]["tag"], **{k: round(mittel(neu, f) - mittel(vor, f), 2) for k, f in werte.items()}} if vor else None}
 
 
@@ -382,6 +399,99 @@ def langzeit(person, key):
     with LOCK:
         tage.update((t, n) for t, n in DB.execute("SELECT tag,zahl FROM tageswert WHERE person=? AND wert=?", (person, key)) if n)
     return {"werte": sorted(tage.items()), "hinweis": hinweis}
+
+
+# ---------- Ringe und Ernährung ----------
+RINGE = {"aktivkalorien", "gesamtkalorien", "zonenminuten", "schritte", "distanz", "schlaf"}
+_ringe = {}
+
+
+def gegessen(person, ab="0000", bis="9999"):
+    with LOCK:
+        return [json.loads(r[0]) for r in DB.execute("SELECT data FROM doc WHERE person=? AND art='essen' AND json_extract(data,'$.tag') BETWEEN ? AND ? ORDER BY zeit", (person, ab, bis))]
+
+
+def ringe(person, tage):
+    """Tageswerte für die Ringe: aus Home Assistant, dazu Trainingsminuten und Essen aus GymBuddy."""
+    ab = (datetime.date.today() - datetime.timedelta(days=tage)).isoformat()
+    alt = _ringe.get(person)
+    if not alt or time.time() - alt[0] > 600:
+        try:
+            keys = RINGE & set(zuordnung(person))
+        except Fail:
+            keys = set()
+        alt = _ringe[person] = (time.time(), {k: langzeit(person, k)["werte"] for k in keys})
+    out = {k: {t: n for t, n in v if t >= ab} for k, v in alt[1].items()}
+    with LOCK:  # die letzten Tage frisch aus der eigenen Aufzeichnung
+        for t, k, n in DB.execute("SELECT tag,wert,zahl FROM tageswert WHERE person=? AND tag>=?", (person, max(ab, (datetime.date.today() - datetime.timedelta(days=1)).isoformat()))):
+            if k in RINGE and n:
+                out.setdefault(k, {})[t] = n
+    tr = out["training"] = {}
+    for t in docs(person, "training"):
+        if t.get("ende") and t.get("start"):
+            d = datetime.date.fromtimestamp(t["start"]).isoformat()
+            if d >= ab:
+                tr[d] = round(tr.get(d, 0) + (t["ende"] - t["start"]) / 60)
+    kc, ew = out["kcal"], out["eiweiss"] = {}, {}
+    for e in gegessen(person, ab):
+        if not e.get("nein"):
+            n = e.get("portionen") or 0
+            kc[e["tag"]] = round(kc.get(e["tag"], 0) + n * (e.get("kcal") or 0))
+            ew[e["tag"]] = round(ew.get(e["tag"], 0) + n * (e.get("eiweiss") or 0), 1)
+    return out
+
+
+def stundenwerte(person, tag):
+    """Zuwachs je Stunde eines Tages, so wie das Band ihn übertragen hat."""
+    try:
+        d = datetime.date.fromisoformat(tag)
+    except ValueError:
+        raise Fail("Ungültiger Tag")
+    ids = {k: e["entity_id"] for k, e in zuordnung(person).items() if k in RINGE - {"schlaf"}}
+    if not ids:
+        return {}
+    j = ha("/services/recorder/get_statistics?return_response", {"start_time": f"{d} 00:00:00", "end_time": f"{d + datetime.timedelta(days=1)} 00:00:00", "statistic_ids": sorted(ids.values()), "period": "hour", "types": ["change"]})
+    st, out = (j.get("service_response") or {}).get("statistics") or {}, {}
+    for k, i in ids.items():
+        z = [0] * 24
+        for q in st.get(i, []):
+            s = q["start"]
+            s = datetime.datetime.fromisoformat(s) if isinstance(s, str) else datetime.datetime.fromtimestamp(s / 1000 if s > 1e11 else s)
+            if (q.get("change") or 0) > 0:
+                z[s.hour] = round(z[s.hour] + q["change"], 1)
+        if any(z):
+            out[k] = z
+    return out
+
+
+_koch = {"zeit": 0, "d": None}
+
+
+def kochbuch(frisch=False):
+    """Wochenplan und Rezepte mit Nährwerten aus WhatsToCook. Fehlt die App, geht alles andere weiter."""
+    if frisch or time.time() - _koch["zeit"] > 60:
+        try:
+            with urllib.request.urlopen(KOCHBUCH + "/api/gymbuddy", timeout=5) as r:
+                d = json.load(r)
+            _koch["d"] = d if isinstance(d.get("rezepte"), list) and isinstance(d.get("plan"), list) else None
+        except (OSError, ValueError):
+            _koch["d"] = None
+        _koch["zeit"] = time.time()
+    return _koch["d"]
+
+
+def essen(person, tag):
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d", tag):
+        raise Fail("Ungültiger Tag")
+    k = kochbuch()
+    da = gegessen(person, tag, tag)
+    fertig = {e.get("plan") for e in da}
+    zuletzt = {}
+    for e in reversed(gegessen(person, (datetime.date.today() - datetime.timedelta(days=90)).isoformat())):
+        if not e.get("nein") and e.get("name") and len(zuletzt) < 30:
+            zuletzt.setdefault(e["name"], {x: e.get(x) for x in ("name", "kcal", "eiweiss", "kh", "fett", "rezept", "mahlzeit")})
+    return {"tag": tag, "essen": [e for e in da if not e.get("nein")], "zuletzt": list(zuletzt.values()), "kochbuch": k is not None,
+            "geplant": [p for p in (k or {}).get("plan", []) if p.get("tag") == tag and p["id"] not in fertig], "abgelehnt": sum(1 for e in da if e.get("nein"))}
 
 
 # ---------- Auswertung ----------
@@ -569,7 +679,7 @@ class Handler(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
         start = q.get("start", ["/"])[0]
         if not re.fullmatch(r"/|(/[\w-]{1,80}){1,4}", start):
-            raise Fail("Bitte die Installation in GymBuddy unter „Mehr“ starten.")
+            raise Fail("Bitte die Installation in GymBuddy unter „Ich“ starten.")
         if path == "app.webmanifest":
             icons = [{"src": f"icons/{n}.png", "sizes": g, "type": "image/png", "purpose": z} for n, g, z in
                      (("any-512", "512x512", "any"), ("any-192", "192x192", "any"), ("mask-512", "512x512", "maskable"))]
@@ -612,6 +722,18 @@ class Handler(BaseHTTPRequestHandler):
         if path == "api/langzeit":
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             return self.reply(langzeit(wer, q.get("wert", [""])[0]))
+        if path == "api/ringe":
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            n = q.get("tage", ["40"])[0]
+            return self.reply(ringe(wer, min(800, int(n) if n.isdigit() else 40)))
+        if path == "api/stunden":
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            return self.reply(stundenwerte(wer, q.get("tag", [""])[0]))
+        if path == "api/essen":
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            return self.reply(essen(wer, q.get("tag", [""])[0]))
+        if path == "api/rezepte":
+            return self.reply({"rezepte": (kochbuch() or {}).get("rezepte", [])})
         if path == "api/puls":
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             return self.reply({"werte": puls(wer, q.get("training", [""])[0])})

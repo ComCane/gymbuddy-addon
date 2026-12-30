@@ -4,10 +4,19 @@ Trainingspläne, Sätze mit Live-Puls, Belastung und die Werte aus Google Health
 
 ## Erste Schritte
 1. App starten und „In der Seitenleiste anzeigen“ einschalten.
-2. Unter „Mehr“ das Geburtsjahr eintragen. Daraus entstehen Maximalpuls und Pulszonen.
+2. Unter „Ich“ das Geburtsjahr eintragen. Daraus entstehen Maximalpuls und Pulszonen.
 3. Unter „Training“ einen Plan anlegen und starten.
 
 Die Installation lädt einmalig rund 140 MB Übungsbilder aus dem Projekt exercises-dataset. Bilder und Animationen sind © Gym visual, https://gymvisual.com/, und hier nur für die private Nutzung gedacht.
+
+## Wiederholungsziel und Steigerung
+Standard sind 6 bis 8 Wiederholungen, bei Körpergewicht, Widerstandsband, Zusatzgewicht und allen Übungen ohne Gewicht 12 bis 15. Liegen beim letzten Mal alle Sätze mit dem höchsten Gewicht über dem Ziel, empfiehlt GymBuddy mehr: Maschine 5 kg, Kabelzug 1 kg, Kurzhantel 2 kg, Langhantel, SZ-Stange und Multipresse 2,5 kg. Ab 3 Wiederholungen über dem Ziel sind es zwei Schritte, ab 5 drei. Zweimal unter dem Ziel mit demselben Gewicht heißt ein Schritt zurück. Ziel und Schritt lassen sich in jeder Übung ändern. Bei Maschinen mit Unterstützung („Assisted“) sinkt das Gewicht, statt zu steigen.
+
+## Ernährung
+Der Bedarf lässt sich nach Mifflin-St Jeor, Harris-Benedict, Katch-McArdle, Cunningham, mit dem Grundumsatz der Waage oder aus dem gemessenen Gesamtverbrauch des Bands berechnen. Das Ziel sinkt nie unter den Grundumsatz, außer du gibst feste Kalorien ein. Ist die App WhatsToCook (ab 1.15.0) installiert, liest GymBuddy dort Wochenplan und Nährwerte und fragt nach, ob du das Geplante gegessen hast. GymBuddy ändert in WhatsToCook nichts.
+
+## Pläne aus einer Datei
+Unter „Training“ lädt „Plan-Datei laden“ eine JSON-Datei: `{"art":"gymbuddy-plaene","plaene":[{"name":"Push","uebungen":[{"uebung":"gv-0025","saetze":3,"pause":90,"kg":60}]}]}`
 
 ## Live-Puls mit Fitbit Air
 Das Band sendet den Puls wie ein Brustgurt über Bluetooth. Die App liest ihn direkt am Handy.
@@ -24,16 +33,16 @@ Verbindet sich das Band nicht: „Herzfrequenz teilen“ aus- und wieder einscha
 Geht auf demselben Weg, sobald das Band seine Herzfrequenz über Bluetooth sendet („Broadcast Heart Rate“).
 
 ## Google Health
-Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls, Schritte und mehr. Die Einrichtung steht Schritt für Schritt unter „Mehr“. Danach die Werte einmal mit „Das sind meine Werte“ bestätigen. Fehlt ein Wert, lässt er sich unter „Sensoren selbst zuordnen“ auswählen. Ein Tipp auf eine Kachel zeigt den Langzeitverlauf aus der Statistik von Home Assistant. Er reicht so weit zurück, wie Home Assistant den zugeordneten Sensor schon aufzeichnet.
+Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls, Schritte und mehr. Die Einrichtung steht Schritt für Schritt unter „Ich“ bei „Verbindungen“. Danach die Werte einmal mit „Das sind meine Werte“ bestätigen. Fehlt ein Wert, lässt er sich unter „Sensoren selbst zuordnen“ auswählen. Ein Tipp auf eine Kachel zeigt den Langzeitverlauf aus der Statistik von Home Assistant. Er reicht so weit zurück, wie Home Assistant den zugeordneten Sensor schon aufzeichnet.
 
 ## Schlaf
-Der Ring zeigt Tief-, REM- und leichten Schlaf. 100 % ist die Wunschschlafdauer aus „Mehr“. „Erholsam“ heißt: mindestens 13 % Tiefschlaf und mindestens 18 % REM-Schlaf. Die Schlafphasen schätzt das Band, einzelne Nächte können daher ungenau sein.
+Der Ring zeigt Tief-, REM- und leichten Schlaf. 100 % ist die Wunschschlafdauer aus „Ich“. „Erholsam“ heißt: mindestens 13 % Tiefschlaf und mindestens 18 % REM-Schlaf. Die Schlafphasen schätzt das Band, einzelne Nächte können daher ungenau sein.
 
 ## Körperwerte und Renpho-Waage
-Gewicht und Körperfett kommen automatisch aus Google Health. Direkt und mit Muskelmasse geht es über die Integration „Renpho (Cloud + Bluetooth)“ (https://github.com/cloudbr34k84/ha-renpho-cloud-ble). Sie trägt auch den bisherigen Verlauf aus dem Renpho-Konto in Home Assistant ein. Danach in GymBuddy unter „Mehr“ die eigene Person antippen. Eigene Template-Sensoren lassen sich unter „Sensoren selbst zuordnen“ eintragen. Damit ein Langzeitverlauf entsteht, brauchen sie eine Zustandsklasse („measurement“) und eine Einheit.
+Gewicht und Körperfett kommen automatisch aus Google Health. Direkt und mit Muskelmasse geht es über die Integration „Renpho (Cloud + Bluetooth)“ (https://github.com/cloudbr34k84/ha-renpho-cloud-ble). Sie trägt auch den bisherigen Verlauf aus dem Renpho-Konto in Home Assistant ein. Danach in GymBuddy unter „Ich“ bei „Verbindungen“ die eigene Person antippen. Eigene Template-Sensoren lassen sich unter „Sensoren selbst zuordnen“ eintragen. Damit ein Langzeitverlauf entsteht, brauchen sie eine Zustandsklasse („measurement“) und eine Einheit.
 
 ## Als App auf dem Handy
-Home Assistant in Chrome auf dem Handy öffnen (über das Chrome-Symbol, nicht aus einer schon installierten App heraus), über die Adresse, die auch unterwegs funktioniert, und dort anmelden. In GymBuddy unter „Mehr“ auf „Als App installieren“ tippen. Fehlt der Knopf, geht es auch über das Chrome-Menü ⋮ und „Zum Startbildschirm hinzufügen“, solange GymBuddy geöffnet ist. Auf dem Handy blendet GymBuddy die obere Leiste von Home Assistant aus. Am selben Ort lässt sie sich wieder anzeigen und das Menü öffnen.
+Home Assistant in Chrome auf dem Handy öffnen (über das Chrome-Symbol, nicht aus einer schon installierten App heraus), über die Adresse, die auch unterwegs funktioniert, und dort anmelden. In GymBuddy unter „Ich“ bei „App und Home Assistant“ auf „Als App installieren“ tippen. Fehlt der Knopf, geht es auch über das Chrome-Menü ⋮ und „Zum Startbildschirm hinzufügen“, solange GymBuddy geöffnet ist. Auf dem Handy blendet GymBuddy die obere Leiste von Home Assistant aus. Am selben Ort lässt sie sich wieder anzeigen und das Menü öffnen.
 
 ## Was die Zahlen bedeuten
 - **Belastung:** Anstrengung von 1 bis 10 mal Minuten (Session-RPE nach Foster). Eignet sich auch für Krafttraining.
@@ -46,4 +55,4 @@ Home Assistant in Chrome auf dem Handy öffnen (über das Chrome-Symbol, nicht a
 Die Werte sind Schätzungen für das Training und keine medizinische Messung.
 
 ## Sensoren in Home Assistant
-Die App legt pro Person `sensor.gymbuddy_<name>_letztes_training` und `sensor.gymbuddy_<name>_belastung_7_tage` an. Unter „Mehr“ lässt sich das abschalten.
+Die App legt pro Person `sensor.gymbuddy_<name>_letztes_training` und `sensor.gymbuddy_<name>_belastung_7_tage` an. Unter „Ich“ bei „Daten“ lässt sich das abschalten.

@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.5.0
+- Startseite mit Ringen für drei Tagesziele deiner Wahl, dazu Tagesansicht mit Stundenverlauf und Kalender
+- Bereiche und Kacheln auf „Heute“ lassen sich per Ziehen anordnen und ausblenden
+- Neuer Reiter „Ernährung“: Kalorienbedarf nach sechs Modellen, Makroziele, Tagesprotokoll mit eigenen Einträgen
+- Verknüpfung mit WhatsToCook (ab 1.15.0): fragt beim geplanten Essen, ob und wie viele Portionen du gegessen hast
+- Wiederholungsziel je Übung (6–8, bei Körpergewicht, Widerstandsband und Zusatzgewicht 12–15) mit Empfehlung für das nächste Gewicht. In der Übung anpassbar
+- Reiter „Ich“ mit Profil, Zielen und Einstellungen ersetzt „Mehr“. Die Übungsdatenbank liegt jetzt dort
+- Trainingspläne aus einer Datei laden
+- Körperfett und Muskeln zählen erst ab der Waage, die sie wirklich misst
+
 ## 0.4.0
 - Neue Karte „Körper“ mit Gewicht, Fett und Muskeln direkt von der Renpho-Waage, Vergleich mit den Wochen davor, kurzer Einordnung und Tipp
 - Muskeln und Fett nach Körperteil, wenn die Waage das misst
