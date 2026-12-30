@@ -9,6 +9,11 @@ Trainingspläne, Sätze mit Live-Puls, Belastung und die Werte aus Google Health
 
 Die Installation lädt einmalig rund 140 MB Übungsbilder aus dem Projekt exercises-dataset. Bilder und Animationen sind © Gym visual, https://gymvisual.com/, und hier nur für die private Nutzung gedacht.
 
+## Training und Statistik
+Oben stehen Puls, Zone, Trainingsdauer und Pause. Darunter wählst du Muskelpartie und Übung, „oder“ trennt Varianten. Ein Haken ohne eingetippte Wiederholungen übernimmt den grauen Vorschlag. Der Pfeil oben links verlässt nur die Ansicht, das Training läuft weiter. „Training beenden“ steht im Menü mit den drei Punkten und nach der letzten Übung unten rechts.
+
+„Verlauf“ zeigt Trainings, Sätze, bewegtes Gewicht, Trainingszeit und Puls je Zeitraum. Aufwärmsätze zählen nicht mit. Ein Tipp auf ein Training öffnet die Einzelheiten.
+
 ## Wiederholungsziel und Steigerung
 Standard sind 6 bis 8 Wiederholungen, bei Körpergewicht, Widerstandsband, Zusatzgewicht und allen Übungen ohne Gewicht 12 bis 15. Liegen beim letzten Mal alle Sätze mit dem höchsten Gewicht über dem Ziel, empfiehlt GymBuddy mehr: Maschine 5 kg, Kabelzug 1 kg, Kurzhantel 2 kg, Langhantel, SZ-Stange und Multipresse 2,5 kg. Ab 3 Wiederholungen über dem Ziel sind es zwei Schritte, ab 5 drei. Zweimal unter dem Ziel mit demselben Gewicht heißt ein Schritt zurück. Ziel und Schritt lassen sich in jeder Übung ändern. Bei Maschinen mit Unterstützung („Assisted“) sinkt das Gewicht, statt zu steigen.
 

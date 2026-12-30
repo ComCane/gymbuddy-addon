@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.9.0
+- Neue Trainingsansicht: oben Puls mit Zone und Uhr, darunter Muskelpartien, Übungen mit Varianten und die Sätze der gewählten Übung
+- „Weiter“ springt zur nächsten offenen Übung, „+“ hängt einen Satz an, der Doppelhaken erledigt alle Sätze der Übung
+- Haken ohne Eingabe übernimmt die grau vorgeschlagenen Wiederholungen
+- Pause mit Restzeit oben, „+30 s“ und „Überspringen“. Das Signal kommt auch, wenn eine andere Seite offen ist
+- Variante lässt sich mitten in der Übung wechseln, erledigte Sätze bleiben erhalten
+- Verlauf mit Statistik: Trainings, Sätze, bewegtes Gewicht, Trainingszeit und Puls für 30 Tage, 3 Monate, 1 Jahr oder alles, dazu Balken je Woche oder Monat
+- Behoben: Der Wechsel von einem Menü in das nächste Fenster konnte ein leeres Fenster zeigen
+
 ## 0.8.0
 - Alle 1.324 Übungen haben deutsche Namen, die Suche findet auch die englischen
 - Anleitungen auf Deutsch: Fehlt die Übersetzung, macht sie Claude beim ersten Öffnen über WhatsToCook. Danach ist sie gespeichert

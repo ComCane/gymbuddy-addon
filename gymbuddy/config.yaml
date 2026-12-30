@@ -1,6 +1,6 @@
 name: "GymBuddy"
 description: "Trainingspläne, Sätze, Live-Puls und Gesundheitswerte an einem Ort"
-version: "0.8.0"
+version: "0.9.0"
 slug: "gymbuddy"
 url: "https://github.com/ComCane/gymbuddy-addon"
 arch:
