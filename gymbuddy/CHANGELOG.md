@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.1
+- Gewicht von einer gemeinsam genutzten Waage: Werte anderer Personen zählen nicht mehr mit
+- Sensoren in Home Assistant entstehen erst nach dem ersten Training und verschwinden, wenn du sie abschaltest
+
 ## 0.2.0
 - Schlaf als Ringdiagramm: 100 % ist deine Wunschdauer aus „Mehr“. Dazu eine kurze Einordnung und ein Tipp
 - Langzeitverlauf: Auf eine Kachel tippen zeigt 30 Tage, 3 Monate, 1 Jahr oder alles aus der Langzeitstatistik von Home Assistant

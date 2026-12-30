@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil"}
 BILD = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif"}
@@ -72,9 +72,9 @@ def profil(person):
 
 
 # ---------- Home Assistant ----------
-def ha(path, body=None, roh=False):
+def ha(path, body=None, roh=False, methode=None):
     req = urllib.request.Request(HA_API + path, None if body is None else json.dumps(body).encode(),
-                                 {"Authorization": "Bearer " + os.environ.get("SUPERVISOR_TOKEN", ""), "content-type": "application/json"})
+                                 {"Authorization": "Bearer " + os.environ.get("SUPERVISOR_TOKEN", ""), "content-type": "application/json"}, method=methode)
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             text = r.read()
@@ -172,6 +172,18 @@ def zuordnung(person):
     return {k: v for k, v in out.items() if v}
 
 
+def gewicht_bezug():
+    """Gewicht aus Google Health als Bezug. Eine Waage nutzen oft mehrere Personen, ihre Werte zählen nur in der Nähe davon."""
+    google, states = sensoren()
+    e = next((states[g] for g in sorted(google) if g in states and passt("gewicht", states[g])), None)
+    n = zahl(e, "gewicht") if e else None
+    return (e, n) if n else (None, None)
+
+
+def mein_gewicht(n, bezug):
+    return not bezug or abs(n - bezug) <= .2 * bezug
+
+
 def gesundheit(person):
     try:
         google, states = sensoren()
@@ -186,6 +198,8 @@ def gesundheit(person):
                     werte[key] = {"text": e["state"], "sensor": e["entity_id"]}
                 continue
             n = zahl(e, key)
+            if n is not None and key == "gewicht" and not mein_gewicht(n, gewicht_bezug()[1]):
+                e, n = gewicht_bezug()  # gerade stand jemand anderes auf der Waage
             if n is None:
                 continue
             werte[key] = {"zahl": n, "sensor": e["entity_id"], "zeit": e.get("last_updated")}
@@ -208,13 +222,14 @@ def langzeit(person, key):
     tage, hinweis = {}, None
     try:
         e = zuordnung(person).get(key)
+        bezug = gewicht_bezug()[1] if key == "gewicht" else None
         if e:
             ab = (datetime.date.today() - datetime.timedelta(days=3700)).isoformat() + " 00:00:00"
             j = ha("/services/recorder/get_statistics?return_response", {"start_time": ab, "statistic_ids": [e["entity_id"]], "period": "day", "types": ["mean", "max", "state"]})
             for z in ((j.get("service_response") or {}).get("statistics") or {}).get(e["entity_id"], []):
-                n = z.get("max") if key in DAUERN else z.get("mean") if z.get("mean") is not None else z.get("state")
+                n = z.get("max") if key in DAUERN or bezug else z.get("mean") if z.get("mean") is not None else z.get("state")
                 n = None if n is None else zahl({"state": n, "attributes": e.get("attributes")}, key)
-                if n:
+                if n and mein_gewicht(n, bezug):
                     s = z["start"]  # Tagesbeginn; mit 12 Stunden Versatz stimmt das Datum unabhängig von der Zeitzone
                     s = datetime.datetime.fromisoformat(s) if isinstance(s, str) else datetime.datetime.fromtimestamp(s / 1000 if s > 1e11 else s, datetime.timezone.utc)
                     tage[(s + datetime.timedelta(hours=12)).date().isoformat()] = n
@@ -303,8 +318,6 @@ def abschliessen(person, key):
 
 def melden(person):
     """Schreibt Kennzahlen als Sensoren nach Home Assistant, für Dashboards und Automationen."""
-    if profil(person).get("sensoren_aus"):
-        return
     with LOCK:
         r = DB.execute("SELECT name FROM person WHERE id=?", (person,)).fetchone()
     name = (r and r[0]) or "ich"
@@ -313,6 +326,12 @@ def melden(person):
     woche = [t for t in fertig if t["start"] > time.time() - 7 * 86400]
     aw = lambda t: t.get("auswertung") or {}
     try:
+        if not fertig or profil(person).get("sensoren_aus"):  # nichts zu melden: vorhandene Sensoren wieder entfernen
+            da = {e["entity_id"] for e in ha("/states")}
+            for ende in ("_letztes_training", "_belastung_7_tage"):
+                if basis.removeprefix("/states/") + ende in da:
+                    ha(basis + ende, methode="DELETE")
+            return
         if fertig:
             t = fertig[-1]
             ha(basis + "_letztes_training", {"state": datetime.datetime.fromtimestamp(t["ende"], datetime.timezone.utc).isoformat(), "attributes": {
