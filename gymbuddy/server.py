@@ -2,7 +2,7 @@
 
 Alles Persönliche ist nach der in Home Assistant angemeldeten Person getrennt.
 """
-import base64, datetime, gzip, json, math, os, re, secrets, sqlite3, threading, time
+import base64, datetime, gzip, json, math, os, re, secrets, sqlite3, statistics, threading, time
 import urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.10.0"
+VERSION = "0.11.0"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -27,6 +27,7 @@ PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS doc(person TEXT, art TEXT, id TEXT, data TEXT, zeit REAL, PRIMARY KEY(person, art, id));
 CREATE TABLE IF NOT EXISTS puls(person TEXT, training TEXT, t INTEGER, bpm INTEGER, PRIMARY KEY(person, training, t)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS tageswert(person TEXT, tag TEXT, wert TEXT, zahl REAL, PRIMARY KEY(person, tag, wert)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS nacht(person TEXT, tag TEXT, data TEXT, PRIMARY KEY(person, tag)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS messung(waage TEXT, zeit INTEGER, tag TEXT, data TEXT, PRIMARY KEY(waage, zeit)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS produkt(code TEXT PRIMARY KEY, data TEXT, zeit REAL, eigen INTEGER);
 CREATE TABLE IF NOT EXISTS anleitung(id TEXT PRIMARY KEY, data TEXT);
@@ -365,6 +366,7 @@ def gesundheit(person):
             werte[key] = {"zahl": n, "sensor": e["entity_id"], "zeit": e.get("last_updated")}
             if key not in KEIN_VERLAUF and not (waage_da and key in KOERPER):
                 DB.execute("INSERT INTO tageswert VALUES(?,?,?,?) ON CONFLICT(person,tag,wert) DO UPDATE SET zahl=excluded.zahl", (person, heute, key, n))
+        nacht_merken(person, werte)
         trend = {}
         ab = (datetime.date.today() - datetime.timedelta(days=30)).isoformat()
         for tag, key, n in DB.execute("SELECT tag,wert,zahl FROM tageswert WHERE person=? AND tag>=? ORDER BY tag", (person, ab)):
@@ -373,6 +375,114 @@ def gesundheit(person):
     kandidaten = {k: [{"id": i, "name": (e.get("attributes") or {}).get("friendly_name") or i} for i, e in sorted(states.items()) if eigene(i) and passt(k, e)][:40] for k in WERTE}
     besitzer = next((r[0] for r in DB.execute("SELECT person FROM doc WHERE art='profil'") if r[0] != person and profil(r[0]).get("google")), None)
     return {"werte": werte, "google": bool(google), "vergeben": bool(besitzer), "kandidaten": kandidaten, "trend": trend, "renpho": renpho_personen(), "koerper": kp}
+
+
+# ---------- Schlafscore ----------
+# Angelehnt an RU-SATED (Buysse 2014): Regelmäßigkeit, Zufriedenheit, Zeitpunkt, Effizienz und Dauer zählen zusammen.
+# Schlafphasen zählen wenig: Fachleute sind sich über ihre Bedeutung nicht einig, und das Band schätzt sie nur.
+SCORE = [("dauer", "Dauer", 35), ("regel", "Regelmäßigkeit", 20), ("effizienz", "Durchschlafen", 15), ("phasen", "Schlafphasen", 10),
+         ("erholung", "Erholung des Körpers", 10), ("gefuehl", "Dein Gefühl", 10)]
+
+
+def zeitpunkt(text):
+    try:
+        d = datetime.datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+        return d.astimezone() if d.tzinfo else None
+    except ValueError:
+        return None
+
+
+def nacht_merken(person, werte):
+    """Legt die letzte Nacht unter dem Tag des Aufwachens ab. Ein Mittagsschlaf ersetzt die Nacht nicht."""
+    a, b = (zeitpunkt((werte.get(k) or {}).get("text")) for k in ("schlafbeginn", "schlafende"))
+    dauer = (werte.get("schlaf") or {}).get("zahl")
+    if not a or not b or not dauer or not 0 < (b - a).total_seconds() < 86400 or b > datetime.datetime.now().astimezone() + datetime.timedelta(hours=1):
+        return
+    tag = b.date().isoformat()
+    r = DB.execute("SELECT data FROM nacht WHERE person=? AND tag=?", (person, tag)).fetchone()
+    alt = json.loads(r[0]) if r else {}
+    if alt and dauer < alt["schlaf"] and abs((zeitpunkt(alt["beginn"]) - a).total_seconds()) > 3600:
+        return
+    neu = {"beginn": a.isoformat(), "ende": b.isoformat(), **{k: werte[k]["zahl"] for k in ("schlaf", "tiefschlaf", "remschlaf", "leichtschlaf", "wach", "imbett") if k in werte}}
+    if tag == datetime.date.today().isoformat():  # Ruhepuls und HRV gehören nur am selben Tag zu dieser Nacht
+        neu.update({k: werte[k]["zahl"] for k in ("hrv", "ruhepuls") if k in werte})
+    else:
+        neu.update({k: alt[k] for k in ("hrv", "ruhepuls") if k in alt})
+    if neu != alt:
+        DB.execute("INSERT OR REPLACE INTO nacht VALUES(?,?,?)", (person, tag, json.dumps(neu)))
+
+
+def dauer_text(m):
+    m = round(m)
+    return f"{m // 60} h {m % 60} min" if m >= 60 and m % 60 else f"{m // 60} h" if m >= 60 else f"{m} min"
+
+
+def schlafscore(n, vorher, ziel, gefuehl):
+    """Punkte je Bereich. Was noch fehlt, zählt nicht mit, der Rest wird auf 100 hochgerechnet."""
+    grenze = lambda x: max(0, min(1, x))
+    lage = lambda t: ((d := zeitpunkt(t)).hour * 60 + d.minute - 720) % 1440  # ab Mittag gezählt, damit Mitternacht nicht stört
+    teile, fehlt = {}, {}
+    p = n["schlaf"] / ziel
+    teile["dauer"] = (max(.7, 1 - (p - 1.25) * 1.2) if p > 1.25 else grenze((p - .6) / .37), f"{dauer_text(n['schlaf'])} von {dauer_text(ziel)}")
+    nah = [v for v in vorher if v["tage"] <= 21][:14]
+    if len(nah) >= 3:
+        ab = [abs(lage(n[k]) - statistics.median(lage(v[k]) for v in nah)) for k in ("beginn", "ende")]
+        d = sum(ab) / 2
+        teile["regel"] = (grenze(1 - (d - 30) / 90), "Zu deiner üblichen Zeit" if d <= 15 else f"Im Schnitt {dauer_text(d)} neben deiner üblichen Zeit")
+    else:
+        fehlt["regel"] = f"Zählt ab der vierten Nacht, {len(nah)} von 3 Vergleichsnächten sind da"
+    bett = n.get("imbett") or (zeitpunkt(n["ende"]) - zeitpunkt(n["beginn"])).total_seconds() / 60
+    e = grenze(n["schlaf"] / max(1, bett))
+    teile["effizienz"] = (grenze((e - .65) / .2), f"{round(e * 100)} % der Zeit im Bett geschlafen")
+    t, rem = n.get("tiefschlaf"), n.get("remschlaf")
+    if t is not None and rem is not None:
+        t, rem = t / n["schlaf"], rem / n["schlaf"]
+        teile["phasen"] = (grenze(t / .13) / 2 + grenze(rem / .18) / 2, f"{round(t * 100)} % Tiefschlaf, {round(rem * 100)} % REM-Schlaf")
+    else:
+        fehlt["phasen"] = "Das Band hat keine Schlafphasen geliefert"
+    w, txt, da = [], [], 0
+    for k, name, f in (("hrv", "HRV", lambda q: grenze((q - .7) / .25)), ("ruhepuls", "Ruhepuls", lambda q: grenze(1 - (q - 1.02) / .1))):
+        m = [v[k] for v in vorher if v["tage"] <= 28 and v.get(k)]
+        da = max(da, len(m))
+        if n.get(k) and len(m) >= 5:
+            m = statistics.median(m)
+            w.append(f(n[k] / m))
+            txt.append(f"{name} {round(n[k])}, sonst {round(m)}")
+    if w:
+        teile["erholung"] = (sum(w) / len(w), ", ".join(txt))
+    else:
+        fehlt["erholung"] = f"Braucht 5 frühere Nächte mit Ruhepuls oder HRV, {min(da, 5)} sind da" if n.get("hrv") or n.get("ruhepuls") else "Für diese Nacht fehlen Ruhepuls und HRV"
+    if gefuehl:
+        teile["gefuehl"] = ((gefuehl - 1) / 4, "")
+    else:
+        fehlt["gefuehl"] = "Freiwillig"
+    liste = [{"k": k, "name": name, "max": m, **({"punkte": round(teile[k][0] * m), "text": teile[k][1]} if k in teile else {"text": fehlt[k]})} for k, name, m in SCORE]
+    moeglich = sum(x["max"] for x in liste if "punkte" in x)
+    return {"score": round(sum(x.get("punkte", 0) for x in liste) / moeglich * 100), "moeglich": moeglich, "teile": liste, "gefuehl": gefuehl}
+
+
+def naechte(person, tage):
+    ziel = (profil(person).get("schlafziel") or 8) * 60
+    with LOCK:
+        alle = [{"tag": t, **json.loads(d)} for t, d in DB.execute("SELECT tag,data FROM nacht WHERE person=? ORDER BY tag DESC", (person,))]
+        gef = {t: int(n) for t, n in DB.execute("SELECT tag,zahl FROM tageswert WHERE person=? AND wert='gefuehl'", (person,))}
+    ab, tz, out = (datetime.date.today() - datetime.timedelta(days=tage)).isoformat(), datetime.date.fromisoformat, {}
+    for i, n in enumerate(alle):
+        if n["tag"] < ab:
+            break
+        vorher = [{**v, "tage": (tz(n["tag"]) - tz(v["tag"])).days} for v in alle[i + 1:i + 40]]
+        out[n["tag"]] = {**n, **schlafscore(n, vorher, ziel, gef.get(n["tag"]))}
+    return out
+
+
+def gefuehl_merken(person, tag, wert):
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d", str(tag)) or wert not in (None, 1, 2, 3, 4, 5):
+        raise Fail("Ungültige Angabe")
+    with LOCK, DB:
+        if wert is None:
+            DB.execute("DELETE FROM tageswert WHERE person=? AND tag=? AND wert='gefuehl'", (person, tag))
+        else:
+            DB.execute("INSERT OR REPLACE INTO tageswert VALUES(?,?,'gefuehl',?)", (person, tag, wert))
 
 
 def langzeit(person, key):
@@ -898,7 +1008,7 @@ class Handler(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
         start = q.get("start", ["/"])[0]
         if not re.fullmatch(r"/|(/[\w-]{1,80}){1,4}", start):
-            raise Fail("Bitte die Installation in GymBuddy im Menü unter „App auf dem Handy“ starten.")
+            raise Fail("Bitte die Installation in GymBuddy im Menü unter „App und Home Assistant“ bei „App auf dem Handy“ starten.")
         if path == "app.webmanifest":
             icons = [{"src": f"icons/{n}.png", "sizes": g, "type": "image/png", "purpose": z} for n, g, z in
                      (("any-512", "512x512", "any"), ("any-192", "192x192", "any"), ("mask-512", "512x512", "maskable"))]
@@ -942,6 +1052,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(gesundheit(wer))
         if path == "api/sensoren":
             return self.reply({"sensoren": [{"id": i, "name": (e.get("attributes") or {}).get("friendly_name") or i} for i, e in sorted(sensoren()[1].items()) if zahl(e, "") is not None]})
+        if path == "api/schlaf":
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            tage = q.get("tage", ["40"])[0]
+            return self.reply(naechte(wer, min(3700, int(tage)) if tage.isdigit() else 40))
         if path == "api/langzeit":
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             return self.reply(langzeit(wer, q.get("wert", [""])[0]))
@@ -970,6 +1084,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({"werte": puls(wer, q.get("training", [""])[0])})
         if path == "api/sicherung":
             alles = {"schema": 1, "art": "gymbuddy-sicherung", **{a: docs(wer, a) for a in sorted(ARTEN)}}
+            alles["naechte"] = naechte(wer, 3700)
             alles["puls"] = {t["id"]: puls(wer, t["id"]) for t in alles["training"]}
             return self.reply(json.dumps(alles, ensure_ascii=False, indent=1).encode(), extra={"Content-Disposition": 'attachment; filename="gymbuddy-sicherung.json"'})
         raise Fail("Nicht gefunden", 404)
@@ -1023,6 +1138,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(produkt_merken(b))
         if path == "api/foto":
             return self.reply(foto(b))
+        if path == "api/gefuehl":
+            gefuehl_merken(wer, b.get("tag"), b.get("wert"))
+            return self.reply({"ok": True})
         if path == "api/neu":  # nach geändertem Profil alle Trainings neu berechnen
             for t in docs(wer, "training"):
                 if t.get("ende"):

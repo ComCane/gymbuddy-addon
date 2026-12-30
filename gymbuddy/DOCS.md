@@ -4,7 +4,7 @@ Trainingspläne, Sätze mit Live-Puls, Belastung und die Werte aus Google Health
 
 ## Erste Schritte
 1. App starten und „In der Seitenleiste anzeigen“ einschalten.
-2. Im Menü (drei Striche unten rechts) unter „Körperdaten“ das Geburtsjahr eintragen. Daraus entstehen Maximalpuls und Pulszonen.
+2. Im Menü (drei Striche oben rechts) unter „Profil“ bei „Körperdaten“ das Geburtsjahr eintragen. Daraus entstehen Maximalpuls und Pulszonen.
 3. Unter „Training“ einen Plan anlegen und starten.
 
 Die Installation lädt einmalig rund 140 MB Übungsbilder aus dem Projekt exercises-dataset. Bilder und Animationen sind © Gym visual, https://gymvisual.com/, und hier nur für die private Nutzung gedacht.
@@ -22,7 +22,7 @@ Standard sind 6 bis 8 Wiederholungen, bei Körpergewicht, Widerstandsband, Zusat
 ## Ausweichübungen, Aufwärmsatz und Pausen
 Unter „Training“ bei einem Plan auf den Stift tippen. „Ähnliche zusammenfassen“ fasst gleiche Bewegungen zusammen, „Mit voriger zusammenfassen“ und „Lösen“ ordnen einzelne Übungen zu. Im Training steht dann zur Wahl, welche dran ist. Vorgeschlagen wird die zuletzt gemachte. Jede behält ihr eigenes Gewicht und ihre eigene Steigerung. Beim Wechsel mitten in einer Übung bleiben erledigte Sätze erhalten.
 
-Pausen und Aufwärmsatz stehen im Menü unter „Training“. Voreingestellt sind 1 Minute nach dem Aufwärmsatz, 2 Minuten nach einem Satz und 3 Minuten bis zur nächsten Übung.
+Pausen und Aufwärmsatz stehen im Menü unter „Profil“ bei „Satzpausen und Aufwärmsatz“. Voreingestellt sind 1 Minute nach dem Aufwärmsatz, 2 Minuten nach einem Satz und 3 Minuten bis zur nächsten Übung.
 
 ## Anleitungen auf Deutsch
 Die englischen Anleitungen des Datensatzes übersetzt Claude beim ersten Öffnen und gleicht sie mit dem Bild ab. Das läuft über den Schlüssel aus WhatsToCook und kostet pro Übung einmalig einen kleinen Betrag. Ohne Schlüssel bleibt der englische Text stehen.
@@ -36,7 +36,7 @@ Beim Eintragen einer Mahlzeit stehen „Barcode“ und „Foto oder Text“. Der
 Fotos und Beschreibungen wertet Claude aus, über den Schlüssel, der in WhatsToCook hinterlegt ist. Sie gehen dafür an Anthropic und verbrauchen Guthaben dieses Schlüssels. GymBuddy speichert Fotos nicht. Die Werte sind Schätzungen. Barcodes liest, wo der Browser es nicht selbst kann, die Bibliothek ZXing (Apache-Lizenz 2.0).
 
 ## Intervallfasten
-Im Menü unter „Intervallfasten“ einschaltbar, mit den Rhythmen 12:12, 14:10, 16:8 und 18:6, Essensfenster, ausgelassenen Mahlzeiten und Fastentagen. Das Kalorienziel ändert sich dadurch nicht. Eintragen lässt sich auch in einer ausgelassenen Mahlzeit.
+Im Menü unter „Profil“ bei „Intervallfasten“ einschaltbar, mit den Rhythmen 12:12, 14:10, 16:8 und 18:6, ausgelassenen Mahlzeiten und Fastentagen. Du wählst den Fastenbeginn in Viertelstunden, das Ende ergibt sich aus dem Rhythmus. Das Kalorienziel ändert sich dadurch nicht. Eintragen lässt sich auch in einer ausgelassenen Mahlzeit.
 
 ## Pläne aus einer Datei
 Unter „Training“ lädt das Ordner-Symbol eine JSON-Datei: `{"art":"gymbuddy-plaene","plaene":[{"name":"Push","uebungen":[{"uebung":"gv-0025","saetze":3,"kg":60,"alt":[{"uebung":"gv-0289","saetze":3,"kg":24}]}]}]}`
@@ -56,16 +56,35 @@ Verbindet sich das Band nicht: „Herzfrequenz teilen“ aus- und wieder einscha
 Geht auf demselben Weg, sobald das Band seine Herzfrequenz über Bluetooth sendet („Broadcast Heart Rate“).
 
 ## Google Health
-Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls, Schritte und mehr. Die Einrichtung steht Schritt für Schritt im Menü unter „Verbindungen“. Danach die Werte einmal mit „Das sind meine Werte“ bestätigen. Fehlt ein Wert, lässt er sich unter „Sensoren selbst zuordnen“ auswählen. Ein Tipp auf eine Kachel zeigt den Langzeitverlauf aus der Statistik von Home Assistant. Er reicht so weit zurück, wie Home Assistant den zugeordneten Sensor schon aufzeichnet.
+Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls, Schritte und mehr. Die Einrichtung steht Schritt für Schritt im Menü unter „App und Home Assistant“ bei „Verbindungen“. Danach die Werte einmal mit „Das sind meine Werte“ bestätigen. Fehlt ein Wert, lässt er sich unter „Sensoren selbst zuordnen“ auswählen. Ein Tipp auf eine Kachel zeigt den Langzeitverlauf aus der Statistik von Home Assistant. Er reicht so weit zurück, wie Home Assistant den zugeordneten Sensor schon aufzeichnet.
 
 ## Schlaf
-Der Ring zeigt Tief-, REM- und leichten Schlaf. 100 % ist die Wunschschlafdauer aus dem Menü. „Erholsam“ heißt: mindestens 13 % Tiefschlaf und mindestens 18 % REM-Schlaf. Die Schlafphasen schätzt das Band, einzelne Nächte können daher ungenau sein.
+Der äußere Ring zeigt Tief-, REM- und leichten Schlaf. Voll ist er bei der Wunschschlafdauer aus dem Menü. Der innere Ring ist der Schlafscore. Der Reiter „Schlaf“ zeigt jede Nacht mit Woche, Kalender und Aufschlüsselung. Im Menü unter „Darstellung“ lässt er sich ausblenden. Die Schlafkarte auf der Startseite führt trotzdem dorthin.
+
+| Bereich | Punkte | Volle Punktzahl |
+| --- | --- | --- |
+| Dauer | 35 | ab 97 % der Wunschdauer |
+| Regelmäßigkeit | 20 | höchstens 30 Minuten neben der üblichen Zeit, Vergleich mit bis zu 14 früheren Nächten |
+| Durchschlafen | 15 | ab 85 % der Zeit im Bett geschlafen |
+| Schlafphasen | 10 | mindestens 13 % Tiefschlaf und 18 % REM-Schlaf |
+| Erholung des Körpers | 10 | HRV und Ruhepuls auf deinem üblichen Niveau, ab 5 früheren Nächten |
+| Dein Gefühl | 10 | freiwillige Angabe von „Gerädert“ bis „Topfit“ |
+
+Fehlende Bereiche zählen nicht mit, der Rest wird auf 100 hochgerechnet. Der Aufbau folgt dem Modell RU-SATED für Schlafgesundheit, die Gewichtung stammt von GymBuddy. Das Band schätzt die Schlafphasen, der Score ist deshalb eine Orientierung und keine medizinische Bewertung. Aufgezeichnet werden Nächte ab Version 0.11.0.
+
+## Schlaf und Training
+Im Verlauf vergleicht „Schlaf und Training“ deine Trainings nach Nächten unter und ab 70 Punkten, wahlweise nur am Morgen (Beginn zwischen 4 und 11 Uhr). Leistung ist der beste Satz jeder Übung, verglichen mit deinen letzten bis zu drei Trainings dieser Übung. Ein Urteil gibt es ab je vier Trainings nach gutem und schlechtem Schlaf.
+
+Vor dem Training erscheint bei niedrigem Score eine Empfehlung. Bis genug eigene Daten da sind, gilt: unter 70 Punkten nicht steigern, unter 55 etwa 5 % und unter 40 etwa 10 % weniger Gewicht. Danach richtet sie sich nach deinem eigenen Unterschied. Bewusst leichtere Trainings zählen weder für die Steigerung noch für die Auswertung. Hat das Band die Nacht morgens noch nicht übertragen, fragt GymBuddy, wie ausgeruht du bist.
+
+## Cardio
+Unter „Training“ die Art wählen und starten. Die Zeit rechnet ab dem Startzeitpunkt und läuft weiter, wenn eine andere App offen oder das Handy gesperrt ist. Deshalb gibt es dabei keinen Live-Puls. Beim Beenden lässt sich die Dauer anpassen.
 
 ## Körperwerte und Renpho-Waage
-Gewicht und Körperfett kommen automatisch aus Google Health. Direkt und mit Muskelmasse geht es über die Integration „Renpho (Cloud + Bluetooth)“ (https://github.com/cloudbr34k84/ha-renpho-cloud-ble). Sie trägt auch den bisherigen Verlauf aus dem Renpho-Konto in Home Assistant ein. Danach in GymBuddy im Menü unter „Verbindungen“ die eigene Person antippen. Eigene Template-Sensoren lassen sich unter „Sensoren selbst zuordnen“ eintragen. Damit ein Langzeitverlauf entsteht, brauchen sie eine Zustandsklasse („measurement“) und eine Einheit.
+Gewicht und Körperfett kommen automatisch aus Google Health. Direkt und mit Muskelmasse geht es über die Integration „Renpho (Cloud + Bluetooth)“ (https://github.com/cloudbr34k84/ha-renpho-cloud-ble). Sie trägt auch den bisherigen Verlauf aus dem Renpho-Konto in Home Assistant ein. Danach in GymBuddy im Menü unter „App und Home Assistant“ bei „Verbindungen“ die eigene Person antippen. Eigene Template-Sensoren lassen sich unter „Sensoren selbst zuordnen“ eintragen. Damit ein Langzeitverlauf entsteht, brauchen sie eine Zustandsklasse („measurement“) und eine Einheit.
 
 ## Als App auf dem Handy
-Home Assistant in Chrome auf dem Handy öffnen (über das Chrome-Symbol, nicht aus einer schon installierten App heraus), über die Adresse, die auch unterwegs funktioniert, und dort anmelden. In GymBuddy im Menü unter „App auf dem Handy“ auf „Als App installieren“ tippen. Fehlt der Knopf, geht es auch über das Chrome-Menü ⋮ und „Zum Startbildschirm hinzufügen“, solange GymBuddy geöffnet ist. Auf dem Handy blendet GymBuddy die obere Leiste von Home Assistant aus. Am selben Ort lässt sie sich wieder anzeigen und das Menü öffnen.
+Home Assistant in Chrome auf dem Handy öffnen (über das Chrome-Symbol, nicht aus einer schon installierten App heraus), über die Adresse, die auch unterwegs funktioniert, und dort anmelden. In GymBuddy im Menü unter „App und Home Assistant“ bei „App auf dem Handy“ auf „Als App installieren“ tippen. Fehlt der Knopf, geht es auch über das Chrome-Menü ⋮ und „Zum Startbildschirm hinzufügen“, solange GymBuddy geöffnet ist. Auf dem Handy blendet GymBuddy die obere Leiste von Home Assistant aus. Am selben Ort lässt sie sich wieder anzeigen und das Menü öffnen.
 
 ## Was die Zahlen bedeuten
 - **Belastung:** Anstrengung von 1 bis 10 mal Minuten (Session-RPE nach Foster). Eignet sich auch für Krafttraining.
@@ -78,4 +97,4 @@ Home Assistant in Chrome auf dem Handy öffnen (über das Chrome-Symbol, nicht a
 Die Werte sind Schätzungen für das Training und keine medizinische Messung.
 
 ## Sensoren in Home Assistant
-Die App legt pro Person `sensor.gymbuddy_<name>_letztes_training` und `sensor.gymbuddy_<name>_belastung_7_tage` an. Im Menü unter „Daten und Sicherung“ lässt sich das abschalten.
+Die App legt pro Person `sensor.gymbuddy_<name>_letztes_training` und `sensor.gymbuddy_<name>_belastung_7_tage` an. Im Menü unter „App und Home Assistant“ bei „Daten und Sicherung“ lässt sich das abschalten.

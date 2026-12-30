@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.11.0
+- Schlafscore bis 100 Punkte aus Dauer, Regelmäßigkeit, Durchschlafen, Schlafphasen, Erholung und deinem Gefühl
+- Neuer Reiter „Schlaf“ in der unteren Leiste, ausblendbar im Menü unter „Darstellung“
+- Schlaf mit zwei Ringen wie bei den Tageszielen: außen Schlafphasen gegen die Wunschdauer, innen der Score. Dazu Woche, Kalender und Aufschlüsselung je Nacht
+- Schlaf und Training: Auswertung im Verlauf, ob du nach schlechtem Schlaf morgens schwächer trainierst oder Gewicht reduzierst. Vor dem Training kommt bei niedrigem Score eine Empfehlung, auf Wunsch mit automatisch leichteren Gewichten
+- Cardio: Art wählen und starten. Die Zeit läuft weiter, auch wenn das Handy etwas anderes macht. Strecke und Kalorien sind freiwillig
+- Trainingsseite: Cardio oben, dann die Pläne, darunter „Frei“, „Neuer Plan“ und Plan-Datei
+- Startseite mit Datum, Logo und Name wie in WhatsToCook. „Karten anordnen“ steht ganz unten
+- Das Menü sitzt oben rechts statt in der unteren Leiste, zum Aufklappen und mit Symbolen
+- Intervallfasten: Fastenbeginn in Viertelstunden, das Ende steht daneben
+
 ## 0.10.0
 - Leiste unten nur noch mit Symbolen. Aus „Ich“ ist ein Menü (drei Striche) geworden
 - Menü neu geordnet: Profil, Übungsdatenbank, Darstellung, App und Home Assistant
