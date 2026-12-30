@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.9.1"
+VERSION = "0.10.0"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -898,7 +898,7 @@ class Handler(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
         start = q.get("start", ["/"])[0]
         if not re.fullmatch(r"/|(/[\w-]{1,80}){1,4}", start):
-            raise Fail("Bitte die Installation in GymBuddy unter „Ich“ starten.")
+            raise Fail("Bitte die Installation in GymBuddy im Menü unter „App auf dem Handy“ starten.")
         if path == "app.webmanifest":
             icons = [{"src": f"icons/{n}.png", "sizes": g, "type": "image/png", "purpose": z} for n, g, z in
                      (("any-512", "512x512", "any"), ("any-192", "192x192", "any"), ("mask-512", "512x512", "maskable"))]

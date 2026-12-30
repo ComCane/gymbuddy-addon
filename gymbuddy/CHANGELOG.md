@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.10.0
+- Leiste unten nur noch mit Symbolen. Aus „Ich“ ist ein Menü (drei Striche) geworden
+- Menü neu geordnet: Profil, Übungsdatenbank, Darstellung, App und Home Assistant
+- Farben wählbar: Auto, Hell oder Dunkel. Gilt je Gerät
+- Trainingsseite kompakter: „Frei“, „Neuer Plan“, Ordner-Symbol zum Laden einer Plan-Datei. Pläne zeigen Übungszahl und Muskelgruppen
+- Startseite: Symbol statt „Verlauf“ bei Tageszielen und Schlaf
+
 ## 0.9.1
 - Trainingsansicht kompakter: flachere Satzzeilen, die Pausenzeile mit „+30 s“ und „Überspringen“ ist weg
 - Ist die Pause vorbei, steht in der Uhr „LOS!“
