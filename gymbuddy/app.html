@@ -8,11 +8,16 @@ button{display:block;width:100%;min-height:54px;border:0;border-radius:10px;font
 a{display:inline-block;padding:12px;color:inherit}ol{text-align:left;padding-left:22px;margin:0 0 20px}[hidden]{display:none!important}
 @media(prefers-color-scheme:dark){body{background:#16191c;color:#eceff1}button{background:#ff7d57;color:#1d1411}}
 </style></head><body><main><img src="icons/any-512.png" alt=""><h1>GymBuddy</h1><p id="t">Einen Moment …</p><button id="go" hidden>Installieren</button>
-<ol id="how" hidden><li>Tippe im Browser oben rechts auf das Menü ⋮</li><li>Wähle „Zum Startbildschirm hinzufügen“</li><li>Wähle „Installieren“</li></ol><a href="{{start}}">Zurück zu GymBuddy</a></main>
+<div id="how" hidden></div><a href="{{start}}">Zurück zu GymBuddy</a></main>
 <script>
-const $=i=>document.getElementById(i),say=(t,go,how)=>{$('t').textContent=t;$('go').hidden=!go;$('how').hidden=!how};let ask=null;
-const byHand=()=>{if(!ask)say('So kommt GymBuddy auf deinen Startbildschirm:',false,true)};let wait=setTimeout(byHand,3500);
+const $=i=>document.getElementById(i),START="{{start}}",URLA=location.origin+START,neu=(t,x,...k)=>{const e=document.createElement(t);Object.assign(e,x);e.append(...k);return e};
+const say=(t,go,...how)=>{$('t').textContent=t;$('go').hidden=!go;$('how').hidden=!how.length;$('how').replaceChildren(...how)};
+const liste=(...x)=>neu('ol',{},...x.map(y=>neu('li',{},y))),kopie=()=>{const k=neu('button',{textContent:'Adresse kopieren',onclick:async()=>{try{await navigator.clipboard.writeText(URLA);k.textContent='Kopiert'}catch{k.replaceWith(neu('p',{textContent:URLA}))}}});return k};
+const alsApp=['standalone','fullscreen','minimal-ui'].some(m=>matchMedia(`(display-mode: ${m})`).matches);let ask=null,wait;
+const hilfe=()=>{if(ask)return;if(alsApp)say('Du bist gerade in einer schon installierten App, deshalb fehlt die Adresszeile. Installieren geht nur in Chrome selbst.',false,liste('Adresse kopieren','Chrome über sein eigenes Symbol öffnen','Adresse oben einfügen und öffnen','Unter „Mehr“ auf „Als App installieren“ tippen'),kopie());
+ else say('Chrome bietet die Installation gerade nicht an. Meist ist schon eine andere App von derselben Adresse installiert, zum Beispiel WhatsToCook oder Home Assistant.',false,liste('Diese App vom Handy deinstallieren. Ihre Daten bleiben in Home Assistant','Diese Seite neu laden und GymBuddy installieren','Danach die andere App wieder installieren'),neu('button',{textContent:'Neu laden',onclick:()=>location.reload()}))};
+if(alsApp)hilfe();else wait=setTimeout(hilfe,4000);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();clearTimeout(wait);ask=e;say('Lege GymBuddy mit eigenem Symbol auf deinen Startbildschirm.',true)});
 addEventListener('appinstalled',()=>{ask=null;clearTimeout(wait);say('Fertig! Das Symbol erscheint gleich auf deinem Startbildschirm.')});
-$('go').onclick=async()=>{const e=ask;ask=null;if(!e)return byHand();e.prompt();const{outcome}=await e.userChoice;if(outcome==='accepted')say('Wird installiert. Das kann ein paar Sekunden dauern.');else byHand()};
+$('go').onclick=async()=>{const e=ask;if(!e)return hilfe();e.prompt();const{outcome}=await e.userChoice;ask=null;if(outcome==='accepted')say('Wird installiert. Das kann ein paar Sekunden dauern.');else say('Nicht installiert. Lade die Seite neu, wenn du es noch einmal versuchen möchtest.',false,neu('button',{textContent:'Neu laden',onclick:()=>location.reload()}))};
 </script></body></html>

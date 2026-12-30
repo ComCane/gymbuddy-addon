@@ -29,8 +29,11 @@ Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls,
 ## Schlaf
 Der Ring zeigt Tief-, REM- und leichten Schlaf. 100 % ist die Wunschschlafdauer aus „Mehr“. „Erholsam“ heißt: mindestens 13 % Tiefschlaf und mindestens 18 % REM-Schlaf. Die Schlafphasen schätzt das Band, einzelne Nächte können daher ungenau sein.
 
+## Körperwerte und Renpho-Waage
+Gewicht und Körperfett kommen automatisch aus Google Health. Direkt und mit Muskelmasse geht es über die Integration „Renpho (Cloud + Bluetooth)“ (https://github.com/cloudbr34k84/ha-renpho-cloud-ble). Sie trägt auch den bisherigen Verlauf aus dem Renpho-Konto in Home Assistant ein. Danach in GymBuddy unter „Mehr“ die eigene Person antippen. Eigene Template-Sensoren lassen sich unter „Sensoren selbst zuordnen“ eintragen. Damit ein Langzeitverlauf entsteht, brauchen sie eine Zustandsklasse („measurement“) und eine Einheit.
+
 ## Als App auf dem Handy
-Home Assistant in Chrome auf dem Handy öffnen, über die Adresse, die auch unterwegs funktioniert, und dort anmelden. In GymBuddy unter „Mehr“ auf „Als App installieren“ tippen. Auf dem Handy blendet GymBuddy die obere Leiste von Home Assistant aus. Am selben Ort lässt sie sich wieder anzeigen und das Menü öffnen.
+Home Assistant in Chrome auf dem Handy öffnen (über das Chrome-Symbol, nicht aus einer schon installierten App heraus), über die Adresse, die auch unterwegs funktioniert, und dort anmelden. In GymBuddy unter „Mehr“ auf „Als App installieren“ tippen. Auf dem Handy blendet GymBuddy die obere Leiste von Home Assistant aus. Am selben Ort lässt sie sich wieder anzeigen und das Menü öffnen.
 
 ## Was die Zahlen bedeuten
 - **Belastung:** Anstrengung von 1 bis 10 mal Minuten (Session-RPE nach Foster). Eignet sich auch für Krafttraining.

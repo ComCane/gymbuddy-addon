@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.3.0
+- Körperfett und Muskelmasse mit Langzeitverlauf
+- Renpho-Waage: Ist sie in Home Assistant eingebunden, unter „Mehr“ einmal die eigene Person antippen, dann kommen die Werte direkt von dort
+- Verlauf von Gewicht, Körperfett und Muskelmasse mit 7-Tage-Schnitt
+- Jeder Wert lässt sich einem beliebigen Sensor zuordnen, auch einem eigenen Template-Sensor
+- App-Installation: GymBuddy lässt sich neben anderen Apps von derselben Adresse installieren und erklärt, wenn Chrome sie blockiert
+
 ## 0.2.1
 - Gewicht von einer gemeinsam genutzten Waage: Werte anderer Personen zählen nicht mehr mit
 - Sensoren in Home Assistant entstehen erst nach dem ersten Training und verschwinden, wenn du sie abschaltest

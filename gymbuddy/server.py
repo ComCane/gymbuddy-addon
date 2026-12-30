@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.2.1"
+VERSION = "0.3.0"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil"}
 BILD = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif"}
@@ -100,7 +100,9 @@ WERTE = {
     "spo2": (r"oxygen_saturation|sauerstoff|spo2", None),
     "atem": (r"respiratory_rate|atemfrequenz", None),
     "vo2max": (r"vo2", None),
-    "gewicht": (r"weight|gewicht|_mass$", r"bone|water|lean|body_water|knochen"),
+    "gewicht": (r"weight|gewicht|_mass$", r"bone|water|lean|knochen|goal|start|target|control|status|last|muscle|muskel|fat|fett|druck"),
+    "kfa": (r"body_fat|korperfett|koerperfett|fettanteil|_kfa", r"mass|masse|goal|start|control|status|ziel"),
+    "muskelmasse": (r"muscle_mass|muskelmasse", r"skeletal|skelett|status|percent|prozent|control|arm|leg|trunk"),
     "akku": (r"battery|batterie|akku", r"state|health|power|temperature|cycle"),
     "sync": (r"last_sync|letzte_synchron", None),
     "schlafbeginn": (r"schlafbeginn|sleep_start", None),
@@ -126,17 +128,21 @@ def passt(key, e):
     return any(re.search(ja, t) and not (nein and re.search(nein, t)) for t in text)
 
 
-_cache = {"zeit": 0, "google": [], "states": {}}
+_cache = {"zeit": 0, "google": [], "states": {}, "renpho": [], "sicher": set()}
 
 
 def sensoren():
     with LOCK:
         if time.time() - _cache["zeit"] < 60:
             return _cache["google"], _cache["states"]
-    google = json.loads(ha("/template", {"template": "{{ integration_entities('google_health') | list | tojson }}"}, roh=True))
+    # renpho: je Entität auch der Gerätename, weil ein Renpho-Konto mehrere Personen haben kann
+    j = json.loads(ha("/template", {"template": """{% set ns = namespace(r=[]) %}{% for e in integration_entities('renpho') + integration_entities('renpho_health') %}
+{% set ns.r = ns.r + [[e, device_attr(e, 'name_by_user') or device_attr(e, 'name') or 'Renpho']] %}{% endfor %}
+{{ {'google': integration_entities('google_health') | list, 'renpho': ns.r, 'template': integration_entities('template') | list} | tojson }}"""}, roh=True))
+    google = j["google"]
     states = {e["entity_id"]: e for e in ha("/states") if e["entity_id"].startswith("sensor.")}
     with LOCK:
-        _cache.update(zeit=time.time(), google=google, states=states)
+        _cache.update(zeit=time.time(), google=google, states=states, renpho=j["renpho"], sicher={*google, *j["template"], *(e for e, _ in j["renpho"])})
     return google, states
 
 
@@ -184,6 +190,22 @@ def mein_gewicht(n, bezug):
     return not bezug or abs(n - bezug) <= .2 * bezug
 
 
+def geteilt(e):
+    """Nur bei Waagen ohne Personenbezug müssen fremde Werte heraus. Google Health, Renpho und eigene Template-Sensoren gelten einer Person."""
+    return e["entity_id"] not in _cache["sicher"]
+
+
+def renpho_personen():
+    """Pro Person im Renpho-Konto die passenden Sensoren für Gewicht, Körperfett und Muskelmasse."""
+    _, states = sensoren()
+    leute = {}
+    for i, name in _cache["renpho"]:
+        for key in ("gewicht", "kfa", "muskelmasse"):
+            if i in states and passt(key, states[i]) and not (key == "muskelmasse" and (states[i].get("attributes") or {}).get("unit_of_measurement") == "%"):
+                leute.setdefault(name, {}).setdefault(key, i)
+    return [{"name": n, "sensoren": s} for n, s in sorted(leute.items()) if "gewicht" in s]
+
+
 def gesundheit(person):
     try:
         google, states = sensoren()
@@ -198,7 +220,7 @@ def gesundheit(person):
                     werte[key] = {"text": e["state"], "sensor": e["entity_id"]}
                 continue
             n = zahl(e, key)
-            if n is not None and key == "gewicht" and not mein_gewicht(n, gewicht_bezug()[1]):
+            if n is not None and key == "gewicht" and geteilt(e) and not mein_gewicht(n, gewicht_bezug()[1]):
                 e, n = gewicht_bezug()  # gerade stand jemand anderes auf der Waage
             if n is None:
                 continue
@@ -212,7 +234,7 @@ def gesundheit(person):
     eigene = lambda i: not i.startswith("sensor.gymbuddy_")
     kandidaten = {k: [{"id": i, "name": (e.get("attributes") or {}).get("friendly_name") or i} for i, e in sorted(states.items()) if eigene(i) and passt(k, e)][:40] for k in WERTE}
     besitzer = next((r[0] for r in DB.execute("SELECT person FROM doc WHERE art='profil'") if r[0] != person and profil(r[0]).get("google")), None)
-    return {"werte": werte, "google": bool(google), "vergeben": bool(besitzer), "kandidaten": kandidaten, "trend": trend}
+    return {"werte": werte, "google": bool(google), "vergeben": bool(besitzer), "kandidaten": kandidaten, "trend": trend, "renpho": renpho_personen()}
 
 
 def langzeit(person, key):
@@ -222,7 +244,7 @@ def langzeit(person, key):
     tage, hinweis = {}, None
     try:
         e = zuordnung(person).get(key)
-        bezug = gewicht_bezug()[1] if key == "gewicht" else None
+        bezug = gewicht_bezug()[1] if e and key == "gewicht" and geteilt(e) else None
         if e:
             ab = (datetime.date.today() - datetime.timedelta(days=3700)).isoformat() + " 00:00:00"
             j = ha("/services/recorder/get_statistics?return_response", {"start_time": ab, "statistic_ids": [e["entity_id"]], "period": "day", "types": ["mean", "max", "state"]})
@@ -421,7 +443,8 @@ class Handler(BaseHTTPRequestHandler):
         self.run(self.post)
 
     def installieren(self, path):
-        """Seite und Beschreibung, mit denen der Browser GymBuddy als eigene App ablegt. Gestartet wird die Seite in Home Assistant."""
+        """Seite und Beschreibung, mit denen der Browser GymBuddy als eigene App ablegt. Gestartet wird die Seite in Home Assistant.
+        Der Bereich (scope) ist nur diese Seite, damit andere Apps von derselben Adresse daneben installierbar bleiben."""
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
         start = q.get("start", ["/"])[0]
         if not re.fullmatch(r"/|(/[\w-]{1,80}){1,4}", start):
@@ -429,7 +452,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "app.webmanifest":
             icons = [{"src": f"icons/{n}.png", "sizes": g, "type": "image/png", "purpose": z} for n, g, z in
                      (("any-512", "512x512", "any"), ("any-192", "192x192", "any"), ("mask-512", "512x512", "maskable"))]
-            return self.reply({"id": "/gymbuddy", "name": "GymBuddy", "short_name": "GymBuddy", "lang": "de", "start_url": start, "scope": "/", "display": "standalone",
+            return self.reply({"id": "/gymbuddy", "name": "GymBuddy", "short_name": "GymBuddy", "lang": "de", "start_url": start, "scope": start, "display": "standalone",
                                "background_color": "#16191c", "theme_color": "#16191c", "icons": icons}, kind="application/manifest+json; charset=utf-8")
         with open(os.path.join(HERE, "app.html"), encoding="utf-8") as f:
             return self.reply(f.read().replace("{{start}}", start).encode(), kind="text/html; charset=utf-8")
@@ -463,6 +486,8 @@ class Handler(BaseHTTPRequestHandler):
                                "profil": profil(wer), "hfmax": hfmax, "ruhe": ruhe})
         if path == "api/gesundheit":
             return self.reply(gesundheit(wer))
+        if path == "api/sensoren":
+            return self.reply({"sensoren": [{"id": i, "name": (e.get("attributes") or {}).get("friendly_name") or i} for i, e in sorted(sensoren()[1].items()) if zahl(e, "") is not None]})
         if path == "api/langzeit":
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             return self.reply(langzeit(wer, q.get("wert", [""])[0]))
