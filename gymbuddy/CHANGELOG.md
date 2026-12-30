@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.7.1
+- Steigende Gewichte von Satz zu Satz: Die Empfehlung hebt nur den schwersten Satz an, die leichteren Sätze davor bleiben
+- Plan-Dateien können eigene Übungen mit Bild, deutsche Namen und Gewichte je Satz enthalten
+
 ## 0.7.0
 - Barcode scannen: mit der Kamera, per Foto oder mit den Ziffern. Die Nährwerte kommen von Open Food Facts, die Menge gibst du in Gramm oder Milliliter an
 - Foto oder Text auswerten: Claude schätzt Bestandteile, Mengen und Nährwerte. Vor dem Eintragen lässt sich alles ändern. Braucht WhatsToCook ab 1.16.0 mit hinterlegtem Claude-Schlüssel
