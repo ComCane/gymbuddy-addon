@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.3.1"
+VERSION = "0.4.0"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil"}
 BILD = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif"}
@@ -24,6 +24,7 @@ PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS doc(person TEXT, art TEXT, id TEXT, data TEXT, zeit REAL, PRIMARY KEY(person, art, id));
 CREATE TABLE IF NOT EXISTS puls(person TEXT, training TEXT, t INTEGER, bpm INTEGER, PRIMARY KEY(person, training, t)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS tageswert(person TEXT, tag TEXT, wert TEXT, zahl REAL, PRIMARY KEY(person, tag, wert)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS messung(waage TEXT, zeit INTEGER, tag TEXT, data TEXT, PRIMARY KEY(waage, zeit)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS bild(id TEXT PRIMARY KEY, person TEXT);
 CREATE TABLE IF NOT EXISTS person(id TEXT PRIMARY KEY, name TEXT);
 """)
@@ -206,10 +207,127 @@ def renpho_personen():
     return [{"name": n, "sensoren": s} for n, s in sorted(leute.items()) if "gewicht" in s]
 
 
+# ---------- Körperwaage ----------
+# Die Waage misst alle paar Tage, ihre Sensoren halten den letzten Wert aber dauerhaft. Home Assistant schreibt ihn
+# deshalb jede Stunde in die Statistik. Hier bleiben nur die echten Messungen übrig.
+KOERPER = {"gewicht", "kfa", "muskelmasse"}
+TEILE = {f"{t}_{w}": f"{e}_{x}_mass" for t, e in (("arm_l", "left_arm"), ("arm_r", "right_arm"), ("rumpf", "trunk"), ("bein_l", "left_leg"), ("bein_r", "right_leg"))
+         for w, x in (("muskel", "muscle"), ("fett", "fat"))}
+_waage = {}
+
+
+def waage(z):
+    """Die Renpho-Sensoren dieser Person, wenn Gewicht, Körperfett und Muskelmasse alle direkt von dort kommen."""
+    personen = dict(_cache["renpho"])
+    ids = {k: z[k]["entity_id"] for k in KOERPER if k in z}
+    if len(ids) < 3 or len({personen.get(i) for i in ids.values()}) != 1 or ids["gewicht"] not in personen:
+        return None, None
+    states, vorn = _cache["states"], ids["gewicht"].removesuffix("_weight")
+    for k, ende in {"viszeral": "visceral_fat", "grundumsatz": "basal_metabolic_rate", **TEILE}.items():
+        if f"{vorn}_{ende}" in states:
+            ids[k] = f"{vorn}_{ende}"
+    try:
+        letzte = datetime.datetime.fromisoformat(states[vorn + "_last_measurement"]["state"].replace("Z", "+00:00")).timestamp()
+    except (KeyError, ValueError):
+        letzte = None
+    return ids, letzte
+
+
+def echte_messungen(zeilen, bekannt, letzte):
+    """zeilen: {Stunde: {wert: (mittel, min, max)}}. Ergibt {Stunde: {wert: zahl}} ohne gehaltene und gemischte Werte."""
+    kern, out, zuletzt = ("gewicht", "kfa", "muskelmasse"), {}, [tuple(d.get(k) for k in ("gewicht", "kfa", "muskelmasse")) for _, d in bekannt[-3:]]
+    folge = sorted(t for t in zeilen if letzte is None or t <= letzte)
+    satz = lambda t: tuple(None if k not in zeilen[t] else round(zeilen[t][k][0], 2) for k in kern)
+    # Bis zum ersten Paar gleicher Nachbarstunden stammt alles aus dem übernommenen Verlauf und ist echt.
+    ab = 0 if bekannt else next((t for t in folge if t + 3600 in zeilen and satz(t) == satz(t + 3600)), None)
+    for t in folge:
+        v = satz(t)
+        if v[0] is None or any(b - a > .001 for _, a, b in zeilen[t].values()):  # zwei Werte in einer Stunde vermischt
+            continue
+        if ab is not None and t >= ab and v in zuletzt:
+            continue
+        out[t] = {k: round(x[0], 2) for k, x in zeilen[t].items()}
+        zuletzt = [*zuletzt, v][-3:]
+    return out
+
+
+def messungen(z):
+    ids, letzte = waage(z)
+    if not ids:
+        return None
+    w = ids["gewicht"]
+    lies = lambda: [(t, {**json.loads(d), "tag": tag}) for t, tag, d in DB.execute("SELECT zeit,tag,data FROM messung WHERE waage=? ORDER BY zeit", (w,))]
+    with LOCK:
+        alt = lies()
+    if _waage.get(w, (0, 0))[0] == letzte and time.time() - _waage[w][1] < 6 * 3600:
+        return alt
+    try:
+        ab = alt[-1][0] - 30 * 86400 if alt else time.time() - 3700 * 86400  # 30 Tage zurück: Messungen kommen manchmal verspätet an
+        j = ha("/services/recorder/get_statistics?return_response", {"start_time": datetime.datetime.fromtimestamp(ab).strftime("%Y-%m-%d %H:00:00"), "statistic_ids": sorted(ids.values()), "period": "hour", "types": ["max", "mean", "min"]})
+        st, zeilen = (j.get("service_response") or {}).get("statistics") or {}, {}
+        for k, i in ids.items():
+            for q in st.get(i, []):
+                if q.get("mean") is None:
+                    continue
+                s = q["start"]
+                t = datetime.datetime.fromisoformat(s).timestamp() if isinstance(s, str) else s / 1000 if s > 1e11 else s
+                m = q["mean"]
+                zeilen.setdefault(int(t), {})[k] = (m, q.get("min", m), q.get("max", m))
+        neu = echte_messungen(zeilen, [a for a in alt if a[0] < ab], letzte)
+        with LOCK, DB:
+            DB.executemany("INSERT OR REPLACE INTO messung VALUES(?,?,?,?)", [(w, t, datetime.datetime.fromtimestamp(t).date().isoformat(), json.dumps(d)) for t, d in neu.items()])
+            alt = lies()
+        _waage[w] = (letzte, time.time() if alt else 0)
+    except (Fail, ValueError, TypeError, KeyError) as f:
+        print("Waage:", repr(f))
+    return alt
+
+
+def brueche(m):
+    """Tage, ab denen die Waage anders misst (neues Gerät, anderer Modus). Körperfett davor und danach ist nicht vergleichbar."""
+    out = []
+    for (t, a), (u, b) in zip(m, m[1:]):
+        if any(k not in a or k not in b for k in KOERPER):
+            continue
+        teile = lambda d: any(k in d for k in TEILE)
+        sprung = abs(b["kfa"] - a["kfa"]) >= 4 or abs(b["muskelmasse"] - a["muskelmasse"] - .75 * (b["gewicht"] - a["gewicht"])) >= 2.5
+        if teile(a) != teile(b) or sprung and u - t < 60 * 86400:
+            out.append(b["tag"])
+    return out
+
+
+def koerper(z):
+    m = messungen(z)
+    if not m:
+        return None
+    br = brueche(m)
+    seit = [(t, d) for t, d in m if (not br or d["tag"] >= br[-1]) and all(k in d for k in KOERPER)]
+    if not seit:
+        return None
+    ende, letzte = seit[-1]
+    tage = lambda t: (ende - t) / 86400
+    neu = [d for t, d in seit if tage(t) <= 10]
+    vor = [d for t, d in seit if 28 <= tage(t) <= 70] or [d for t, d in seit if 70 < tage(t) <= 180][-5:]
+    mittel = lambda ds, f: sum(map(f, ds)) / len(ds)
+    werte = {"gewicht": lambda d: d["gewicht"], "fett": lambda d: d["gewicht"] * d["kfa"] / 100, "muskel": lambda d: d["muskelmasse"]}
+    gruppen = {"arme": ("arm_l", "arm_r"), "rumpf": ("rumpf",), "beine": ("bein_l", "bein_r")}
+    teile = {}
+    for g, xs in gruppen.items():
+        for w in ("muskel", "fett"):
+            f = lambda d: sum(d[f"{x}_{w}"] for x in xs)
+            da = lambda ds: [d for d in ds if all(f"{x}_{w}" in d for x in xs)]
+            if da([letzte]):
+                teile.setdefault(g, {})[w] = {"zahl": round(f(letzte), 2), "diff": round(mittel(da(neu), f) - mittel(da(vor), f), 2) if da(vor) else None}
+    return {"letzte": {**letzte, "zeit": ende}, "seit": br[-1] if br else None, "anzahl": len(m), "teile": teile,
+            "vergleich": {"neu": len(neu), "vor": len(vor), "von": vor[0]["tag"], "bis": vor[-1]["tag"], **{k: round(mittel(neu, f) - mittel(vor, f), 2) for k, f in werte.items()}} if vor else None}
+
+
 def gesundheit(person):
     try:
         google, states = sensoren()
         z = zuordnung(person)
+        waage_da = waage(z)[0] is not None
+        kp = koerper(z)
     except Fail as e:
         return {"fehler": str(e), "werte": {}, "google": False, "kandidaten": {}, "trend": {}}
     werte, heute = {}, datetime.date.today().isoformat()
@@ -225,7 +343,7 @@ def gesundheit(person):
             if n is None:
                 continue
             werte[key] = {"zahl": n, "sensor": e["entity_id"], "zeit": e.get("last_updated")}
-            if key not in KEIN_VERLAUF:
+            if key not in KEIN_VERLAUF and not (waage_da and key in KOERPER):
                 DB.execute("INSERT INTO tageswert VALUES(?,?,?,?) ON CONFLICT(person,tag,wert) DO UPDATE SET zahl=excluded.zahl", (person, heute, key, n))
         trend = {}
         ab = (datetime.date.today() - datetime.timedelta(days=30)).isoformat()
@@ -234,7 +352,7 @@ def gesundheit(person):
     eigene = lambda i: not i.startswith("sensor.gymbuddy_")
     kandidaten = {k: [{"id": i, "name": (e.get("attributes") or {}).get("friendly_name") or i} for i, e in sorted(states.items()) if eigene(i) and passt(k, e)][:40] for k in WERTE}
     besitzer = next((r[0] for r in DB.execute("SELECT person FROM doc WHERE art='profil'") if r[0] != person and profil(r[0]).get("google")), None)
-    return {"werte": werte, "google": bool(google), "vergeben": bool(besitzer), "kandidaten": kandidaten, "trend": trend, "renpho": renpho_personen()}
+    return {"werte": werte, "google": bool(google), "vergeben": bool(besitzer), "kandidaten": kandidaten, "trend": trend, "renpho": renpho_personen(), "koerper": kp}
 
 
 def langzeit(person, key):
@@ -243,7 +361,10 @@ def langzeit(person, key):
         raise Fail("Diesen Wert gibt es nicht.", 404)
     tage, hinweis = {}, None
     try:
-        e = zuordnung(person).get(key)
+        z = zuordnung(person)
+        if key in KOERPER and (m := messungen(z)):
+            return {"werte": [[t, n] for t, n in {d["tag"]: d[key] for _, d in m if key in d}.items()], "hinweis": None, "brueche": brueche(m) if key != "gewicht" else [], "waage": True}
+        e = z.get(key)
         bezug = gewicht_bezug()[1] if e and key == "gewicht" and geteilt(e) else None
         if e:
             ab = (datetime.date.today() - datetime.timedelta(days=3700)).isoformat() + " 00:00:00"

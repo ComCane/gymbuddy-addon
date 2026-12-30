@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.4.0
+- Neue Karte „Körper“ mit Gewicht, Fett und Muskeln direkt von der Renpho-Waage, Vergleich mit den Wochen davor, kurzer Einordnung und Tipp
+- Muskeln und Fett nach Körperteil, wenn die Waage das misst
+- Verlauf erkennt, ab wann die Waage anders misst (neues Gerät, anderer Modus), und vergleicht nicht darüber hinweg
+- Nur echte Messungen zählen. Bisher galt der letzte Wert der Waage jeden Tag als neue Messung
+- „Heute“ fragt einmal, welche Person im Renpho-Konto du bist
+
 ## 0.3.1
 - App-Installation startet direkt aus GymBuddy, ohne Zwischenseite. Klappt der Knopf nicht, installiert auch das Chrome-Menü GymBuddy statt Home Assistant
 
