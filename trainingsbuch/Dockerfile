@@ -1,0 +1,5 @@
+FROM python:3.13-alpine
+COPY medien.py /app/
+RUN python3 /app/medien.py /app/medien
+COPY server.py index.html uebungen.json /app/
+CMD ["python3", "-u", "/app/server.py"]
