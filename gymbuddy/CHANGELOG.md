@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.13.1
+- Startbild in der Farbe des Symbols: weiße Hantel auf Rot, vom Antippen bis GymBuddy da ist. Die Statusleiste folgt danach dem gewählten Design. Das rote Startbild von Android erscheint, sobald die App neu installiert ist
+
 ## 0.13.0
 - Direktstart: Die installierte App öffnet GymBuddy ohne den Ladebildschirm von Home Assistant. Einschalten im Menü unter „App und Home Assistant“ bei „App auf dem Handy“, gilt nur für das jeweilige Gerät. Klappt etwas nicht, startet die App wie bisher über Home Assistant
 - Beim Wechsel zwischen Reitern und Tagen springt nichts mehr: Menüsymbol, Tagesleiste und erste Karte sitzen überall auf derselben Höhe

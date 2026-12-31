@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#16191c"><title>GymBuddy</title>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#c23c1b"><meta name="color-scheme" content="dark"><title>GymBuddy</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#16191c;color:#eceff1}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
-#cover{position:fixed;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;background:#16191c;font:18px/1.5 system-ui,sans-serif;transition:opacity .18s}
-/* Android schneidet das Symbol auf die Form des Geräts zu und zeigt davon die mittleren zwei Drittel. --d ist der sichtbare Durchmesser, die Form ist die von Samsung. */
-#icon{--d:182px;width:var(--d);height:var(--d);overflow:hidden;-webkit-mask:var(--form) center/100% 100%;mask:var(--form) center/100% 100%;--form:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0C10 0 0 10 0 50s10 50 50 50 50-10 50-50S90 0 50 0z'/%3E%3C/svg%3E")}#icon img{display:block;width:calc(var(--d)*1.5);height:calc(var(--d)*1.5);margin:calc(var(--d)*-.25)}
+html,body{margin:0;height:100%;overflow:hidden;background:#c23c1b;color:#fff}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+#cover{position:fixed;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;background:#c23c1b;font:18px/1.5 system-ui,sans-serif;transition:opacity .18s}
+/* Die Hantel ist so groß wie im Startbild von Android (gemessen am Galaxy S24+). Symbol und Hintergrund haben dasselbe Rot. */
+#icon{width:182px;height:182px;overflow:hidden}#icon img{display:block;width:273px;height:273px;margin:-45.5px}
 #cover.away{opacity:0;pointer-events:none}#msg{max-width:320px;margin-top:24px}[hidden]{display:none!important}
-button{display:block;width:100%;min-height:52px;margin-top:10px;border:0;border-radius:10px;font:600 17px system-ui,sans-serif;background:#ff7d57;color:#1d1411}#home{background:#2b3136;color:#eceff1}
+button{display:block;width:100%;min-height:52px;margin-top:10px;border:0;border-radius:10px;font:600 17px system-ui,sans-serif;background:#fff;color:#8f2810}#home{background:#8f2810;color:#fff}
 @media(prefers-reduced-motion:reduce){#cover{transition:none}}
 </style></head><body><div id="cover"><div id="icon"><img src="{{icon}}" alt=""></div><div id="msg" role="status" hidden><p>Home Assistant ist gerade nicht erreichbar.</p><button id="again">Nochmal versuchen</button><button id="home">Über Home Assistant öffnen</button></div></div>
 <script>
@@ -23,9 +23,9 @@ button{display:block;width:100%;min-height:52px;margin-top:10px;border:0;border-
   if (!read("tb-start")) return home();
 
   // Das Startbild von Android sitzt in der Mitte des ganzen Bildschirms, diese Seite beginnt erst unter der Statusleiste.
-  // Der Versatz wird ausgeglichen, damit das Symbol beim Wechsel nicht springt. Unten: Gestenleiste etwa 14, Tastenleiste 48 Punkte.
+  // Der Versatz wird ausgeglichen, damit das Symbol beim Wechsel nicht springt. Unten: Gestenleiste etwa 15,5 (gemessen), Tastenleiste 48 Punkte.
   const align = () => {
-    const bars = screen.height - innerHeight, shift = bars > 0 && bars < 140 && screen.height > screen.width ? (bars > 70 ? 48 : 14) - bars / 2 : 0;
+    const bars = screen.height - innerHeight, shift = bars > 0 && bars < 140 && screen.height > screen.width ? (bars > 70 ? 48 : 15.5) - bars / 2 : 0;
     $("icon").style.transform = `translateY(${shift}px)`;
   };
   align();
@@ -79,7 +79,15 @@ button{display:block;width:100%;min-height:52px;margin-top:10px;border:0;border-
   };
 
   let running = null, pause = 0, fails = 0, open = false;
-  const show = () => { if (open || left) return; open = true; clearTimeout(limit); log(""); $("cover").classList.add("away"); setTimeout(() => { $("cover").hidden = true; }, 220); };
+  // Beim Start ist die Statusleiste rot wie das Symbol, danach folgt sie dem Design von GymBuddy, auch wenn es sich ändert
+  let frame = null;
+  const tint = () => {
+    try {
+      const d = frame.contentDocument, s = frame.contentWindow.getComputedStyle(d.documentElement), c = (s.getPropertyValue("--himmel") || s.getPropertyValue("--bg")).trim();
+      if (open && /^#[0-9a-f]{3,8}$/i.test(c)) document.body.style.background = document.querySelector("meta[name=theme-color]").content = c;
+    } catch {}
+  };
+  const show = () => { if (open || left) return; open = true; clearTimeout(limit); log(""); tint(); $("cover").classList.add("away"); setTimeout(() => { $("cover").hidden = true; }, 220); };
   // GymBuddy meldet sich, wenn es gezeichnet ist (ready) und wenn seine Sitzung abgelaufen ist (renew).
   // Nach einer Ablehnung wächst die Pause von 30 Sekunden bis 10 Minuten, sonst hielte Home Assistant das Handy für einen Angreifer.
   const renew = () => {
@@ -103,12 +111,13 @@ button{display:block;width:100%;min-height:52px;margin-top:10px;border:0;border-
     if (left) return;
     if (!/^\/api\/hassio_ingress\/[\w-]+\/$/.test(info?.ingress_url)) throw Error("Unerwartete Antwort");
     allow(s);
-    const f = document.createElement("iframe");
+    const f = frame = document.createElement("iframe");
     f.title = "GymBuddy"; f.allow = "fullscreen; bluetooth; camera; screen-wake-lock";
     f.onload = () => {
       let there = false;
       try { there = !!f.contentWindow.GB; } catch {}
       if (!open && !there) return home("GymBuddy hat nicht geantwortet");
+      try { new MutationObserver(tint).observe(f.contentDocument.documentElement, { attributes: true, attributeFilter: ["data-t", "data-d"] }); } catch {}
       setTimeout(show, 3000);
     };
     f.src = info.ingress_url;

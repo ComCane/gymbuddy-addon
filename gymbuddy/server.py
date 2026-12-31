@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.13.0"
+VERSION = "0.13.1"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -1013,7 +1013,7 @@ class Handler(BaseHTTPRequestHandler):
             icons = [{"src": f"icons/{n}.png", "sizes": g, "type": "image/png", "purpose": z} for n, g, z in
                      (("any-512", "512x512", "any"), ("any-192", "192x192", "any"), ("mask-512", "512x512", "maskable"))]
             return self.reply({"id": "/gymbuddy", "name": "GymBuddy", "short_name": "GymBuddy", "lang": "de", "start_url": start, "scope": start, "display": "standalone",
-                               "background_color": "#16191c", "theme_color": "#16191c", "icons": icons}, kind="application/manifest+json; charset=utf-8")
+                               "background_color": "#c23c1b", "theme_color": "#c23c1b", "icons": icons}, kind="application/manifest+json; charset=utf-8")
         with open(os.path.join(HERE, "app.html"), encoding="utf-8") as f:
             return self.reply(f.read().replace("{{start}}", start).encode(), kind="text/html; charset=utf-8")
 
