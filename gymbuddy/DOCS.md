@@ -86,6 +86,11 @@ Gewicht und Körperfett kommen automatisch aus Google Health. Direkt und mit Mus
 ## Als App auf dem Handy
 Home Assistant in Chrome auf dem Handy öffnen (über das Chrome-Symbol, nicht aus einer schon installierten App heraus), über die Adresse, die auch unterwegs funktioniert, und dort anmelden. In GymBuddy im Menü unter „App und Home Assistant“ bei „App auf dem Handy“ auf „Als App installieren“ tippen. Fehlt der Knopf, geht es auch über das Chrome-Menü ⋮ und „Zum Startbildschirm hinzufügen“, solange GymBuddy geöffnet ist. Auf dem Handy blendet GymBuddy die obere Leiste von Home Assistant aus. Am selben Ort lässt sie sich wieder anzeigen und das Menü öffnen.
 
+### Direktstart
+Der Schalter „Direktstart“ steht am selben Ort. Die installierte App zeigt beim Start dann nur das Symbol und danach direkt GymBuddy, ohne den Ladebildschirm von Home Assistant. Er gilt nur für das jeweilige Gerät und braucht eine https-Adresse. In der App von Home Assistant selbst gibt es ihn nicht.
+
+Der Direktstart benutzt die Anmeldung, die Home Assistant in diesem Browser gespeichert hat. Sie wird nur gelesen und geht ausschließlich an dieselbe Adresse. Fehlt sie, in Home Assistant neu anmelden und „Angemeldet bleiben“ wählen. Bei einer abgelehnten Anmeldung oder gestopptem GymBuddy öffnet sich Home Assistant wie gewohnt. Der Grund steht unter dem Schalter. Eine geänderte Startseite erscheint erst beim zweiten Start nach einem Update.
+
 ## Was die Zahlen bedeuten
 - **Belastung:** Anstrengung von 1 bis 10 mal Minuten (Session-RPE nach Foster). Eignet sich auch für Krafttraining.
 - **Pulsbelastung (TRIMP):** Dauer, gewichtet nach Pulshöhe (Banister). Vor allem für Ausdauer aussagekräftig.

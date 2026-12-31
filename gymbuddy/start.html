@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#16191c"><title>GymBuddy</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#16191c;color:#eceff1}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+#cover{position:fixed;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;background:#16191c;font:18px/1.5 system-ui,sans-serif;transition:opacity .18s}
+/* Android schneidet das Symbol auf die Form des Geräts zu und zeigt davon die mittleren zwei Drittel. --d ist der sichtbare Durchmesser, die Form ist die von Samsung. */
+#icon{--d:182px;width:var(--d);height:var(--d);overflow:hidden;-webkit-mask:var(--form) center/100% 100%;mask:var(--form) center/100% 100%;--form:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0C10 0 0 10 0 50s10 50 50 50 50-10 50-50S90 0 50 0z'/%3E%3C/svg%3E")}#icon img{display:block;width:calc(var(--d)*1.5);height:calc(var(--d)*1.5);margin:calc(var(--d)*-.25)}
+#cover.away{opacity:0;pointer-events:none}#msg{max-width:320px;margin-top:24px}[hidden]{display:none!important}
+button{display:block;width:100%;min-height:52px;margin-top:10px;border:0;border-radius:10px;font:600 17px system-ui,sans-serif;background:#ff7d57;color:#1d1411}#home{background:#2b3136;color:#eceff1}
+@media(prefers-reduced-motion:reduce){#cover{transition:none}}
+</style></head><body><div id="cover"><div id="icon"><img src="{{icon}}" alt=""></div><div id="msg" role="status" hidden><p>Home Assistant ist gerade nicht erreichbar.</p><button id="again">Nochmal versuchen</button><button id="home">Über Home Assistant öffnen</button></div></div>
+<script>
+// Startseite für das Handy: öffnet GymBuddy mit der Anmeldung, die Home Assistant in diesem Browser gespeichert hat.
+// Die Anmeldung wird nur gelesen und geht ausschließlich an dieselbe Adresse. Bei jedem Problem öffnet sich Home Assistant wie gewohnt.
+// Vorlage: start.html aus WhatsToCook (ComCane/kochbuch-addon).
+(() => {
+  const $ = (id) => document.getElementById(id), path = location.pathname;
+  const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+  const log = (error) => { try { localStorage.setItem("tb-start-log", JSON.stringify({ at: Date.now(), ms: Math.round(performance.now()), error })); } catch {} };
+  let left = false;
+  const home = (why) => { if (left) return; left = true; if (why) log(why); location.replace(path + "?ha"); };
+  if (!matchMedia("(display-mode: standalone)").matches && !navigator.standalone) return home();
+  if (!read("tb-start")) return home();
+
+  // Das Startbild von Android sitzt in der Mitte des ganzen Bildschirms, diese Seite beginnt erst unter der Statusleiste.
+  // Der Versatz wird ausgeglichen, damit das Symbol beim Wechsel nicht springt. Unten: Gestenleiste etwa 14, Tastenleiste 48 Punkte.
+  const align = () => {
+    const bars = screen.height - innerHeight, shift = bars > 0 && bars < 140 && screen.height > screen.width ? (bars > 70 ? 48 : 14) - bars / 2 : 0;
+    $("icon").style.transform = `translateY(${shift}px)`;
+  };
+  align();
+  addEventListener("resize", align);
+
+  let fresh = null, bad = null;
+  const offline = (text) => Object.assign(Error(text), { offline: true });
+  const refused = () => { fresh = null; return Error("Home Assistant hat die Anmeldung abgelehnt"); };
+  const token = async () => {
+    const t = read("hassTokens"), soon = Date.now() + 60000;
+    if (!t?.refresh_token) throw Error("In diesem Browser ist keine Anmeldung gespeichert");
+    if (t.access_token && t.access_token !== bad && t.expires > soon) return t.access_token;
+    if (fresh?.until > soon) return fresh.token;
+    const body = new URLSearchParams({ grant_type: "refresh_token", refresh_token: t.refresh_token });
+    if (t.clientId) body.set("client_id", t.clientId);
+    const r = await fetch("/auth/token", { method: "POST", body, redirect: "error" }).catch(() => { throw offline("Keine Verbindung"); });
+    if (!r.ok) throw r.status >= 500 ? offline("Keine Verbindung") : refused();
+    const j = await r.json();
+    fresh = { token: j.access_token, until: Date.now() + j.expires_in * 1000 };
+    return fresh.token;
+  };
+  // Kurze Verbindung zu Home Assistant: anmelden, Fragen stellen, schließen
+  const talk = async (asks) => {
+    const access_token = await token();
+    return new Promise((done, fail) => {
+      const ws = new WebSocket(location.origin.replace(/^http/, "ws") + "/api/websocket"), got = [];
+      const end = (f, x) => { clearTimeout(wait); ws.onclose = ws.onerror = ws.onmessage = null; ws.close(); f(x); };
+      const wait = setTimeout(() => end(fail, offline("Keine Antwort")), 10000);
+      ws.onclose = ws.onerror = () => end(fail, offline("Keine Verbindung"));
+      ws.onmessage = (e) => {
+        for (const m of [].concat(JSON.parse(e.data))) {
+          if (m.type === "auth_required") ws.send(JSON.stringify({ type: "auth", access_token }));
+          else if (m.type === "auth_invalid") { bad = access_token; return end(fail, refused()); }
+          else if (m.type === "auth_ok") asks.forEach((a, i) => ws.send(JSON.stringify({ id: i + 1, ...a })));
+          else if (m.type === "result") {
+            if (!m.success) return end(fail, Error("Home Assistant gibt GymBuddy nicht frei"));
+            got[m.id - 1] = m.result;
+            if (Object.keys(got).length === asks.length) return end(done, got);
+          }
+        }
+      };
+    });
+  };
+  const slug = path.split("/").filter(Boolean).pop();
+  const session = { type: "supervisor/ingress/session", slug };
+  let last = 0;
+  const allow = (s) => {
+    if (!/^[\w-]+$/.test(s?.session)) throw Error("Unerwartete Antwort");
+    document.cookie = `ingress_session=${s.session};path=/api/hassio_ingress/;SameSite=Strict${location.protocol === "https:" ? ";Secure" : ""}`;
+    last = Date.now();
+  };
+
+  let running = null, pause = 0, fails = 0, open = false;
+  const show = () => { if (open || left) return; open = true; clearTimeout(limit); log(""); $("cover").classList.add("away"); setTimeout(() => { $("cover").hidden = true; }, 220); };
+  // GymBuddy meldet sich, wenn es gezeichnet ist (ready) und wenn seine Sitzung abgelaufen ist (renew).
+  // Nach einer Ablehnung wächst die Pause von 30 Sekunden bis 10 Minuten, sonst hielte Home Assistant das Handy für einen Angreifer.
+  const renew = () => {
+    if (!running && last && Date.now() - last < 10000) return Promise.resolve(true);
+    if (!running && Date.now() < pause) return Promise.resolve(false);
+    return (running ??= talk([session]).then(([s]) => { allow(s); fails = 0; return true; })
+      .catch((e) => { pause = Date.now() + (e.offline ? 5000 : Math.min(600000, 30000 * 2 ** fails++)); return false; })
+      .finally(() => { running = null; }));
+  };
+  window.gymbuddy = { ready: show, renew };
+  // Eine Sitzung endet 15 Minuten nach der letzten Anfrage. Solange die App sichtbar ist, gibt es alle 5 Minuten eine neue, nach einer Pause sofort.
+  const keep = () => { if (open && !document.hidden && Date.now() - last > 300000) renew(); };
+  setInterval(keep, 15000);
+  document.addEventListener("visibilitychange", keep);
+
+  const limit = setTimeout(() => home("Hat zu lange gedauert"), 15000);
+  const stuck = () => { if (left) return; clearTimeout(limit); log("Home Assistant war nicht erreichbar"); $("msg").hidden = false; addEventListener("online", () => location.reload()); };
+  $("again").onclick = () => location.reload();
+  $("home").onclick = () => home();
+  talk([{ type: "supervisor/ingress/info", slug }, session]).then(([info, s]) => {
+    if (left) return;
+    if (!/^\/api\/hassio_ingress\/[\w-]+\/$/.test(info?.ingress_url)) throw Error("Unerwartete Antwort");
+    allow(s);
+    const f = document.createElement("iframe");
+    f.title = "GymBuddy"; f.allow = "fullscreen; bluetooth; camera; screen-wake-lock";
+    f.onload = () => {
+      let there = false;
+      try { there = !!f.contentWindow.GB; } catch {}
+      if (!open && !there) return home("GymBuddy hat nicht geantwortet");
+      setTimeout(show, 3000);
+    };
+    f.src = info.ingress_url;
+    document.body.append(f);
+  }).catch((e) => (e.offline ? stuck() : home(e.message)));
+})();
+</script></body></html>

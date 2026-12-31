@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.13.0
+- Direktstart: Die installierte App öffnet GymBuddy ohne den Ladebildschirm von Home Assistant. Einschalten im Menü unter „App und Home Assistant“ bei „App auf dem Handy“, gilt nur für das jeweilige Gerät. Klappt etwas nicht, startet die App wie bisher über Home Assistant
+- Beim Wechsel zwischen Reitern und Tagen springt nichts mehr: Menüsymbol, Tagesleiste und erste Karte sitzen überall auf derselben Höhe
+
 ## 0.12.0
 - Essen eintragen: vier Symbole für Barcode, Foto oder Text, Kochbuch und Favoriten, darunter „Zuletzt gegessen“. Der Stern an einem Eintrag macht ihn zum Favoriten
 - Drei weitere Designs im Menü unter „Darstellung“: Scheibe, Nachtruhe und Waldlauf, jeweils hell und dunkel. Gilt je Gerät

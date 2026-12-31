@@ -2,7 +2,7 @@
 
 Alles Persönliche ist nach der in Home Assistant angemeldeten Person getrennt.
 """
-import base64, datetime, gzip, json, math, os, re, secrets, sqlite3, statistics, threading, time
+import base64, datetime, gzip, hashlib, json, math, os, re, secrets, sqlite3, statistics, threading, time
 import urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.12.0"
+VERSION = "0.13.0"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -1017,9 +1017,31 @@ class Handler(BaseHTTPRequestHandler):
         with open(os.path.join(HERE, "app.html"), encoding="utf-8") as f:
             return self.reply(f.read().replace("{{start}}", start).encode(), kind="text/html; charset=utf-8")
 
+    def direktstart(self):
+        """Skript, das der Browser behält: Es legt die Startseite unter die Seitenleisten-Adresse von GymBuddy. Alle anderen Adressen von Home Assistant bleiben unberührt."""
+        start = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("start", [""])[0]
+        if not re.fullmatch(r"(/[\w-]{1,80}){1,4}", start, re.A):
+            raise Fail("Diese Adresse passt nicht.")
+        with open(os.path.join(HERE, "start.html"), encoding="utf-8") as f, open(os.path.join(HERE, "icons", "mask-512.png"), "rb") as b:
+            seite = f.read().replace("{{icon}}", "data:image/png;base64," + base64.b64encode(b.read()).decode())
+        skript = base64.b64encode(hashlib.sha256(re.search(r"<script>(.*?)</script>", seite, re.S)[1].encode()).digest()).decode()
+        # Die Startseite darf nur mit Home Assistant selbst sprechen und nur dieses eine Skript ausführen
+        regeln = f"default-src 'none'; script-src 'sha256-{skript}'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'"
+        kopf = {"Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": regeln, "Referrer-Policy": "same-origin"}
+        # Kein skipWaiting und kein clients.claim: Sonst können sich offene Seiten von Home Assistant neu laden
+        code = f"""const PAGE = {json.dumps(seite)}, HEADS = {json.dumps(kopf)}, START = {json.dumps(start)};
+addEventListener("fetch", (e) => {{
+  const u = new URL(e.request.url);
+  if (e.request.mode === "navigate" && e.request.method === "GET" && u.origin === location.origin && u.pathname === START && !u.search) e.respondWith(new Response(PAGE, {{ headers: HEADS }}));
+}});
+"""
+        return self.reply(code.encode(), kind="text/javascript; charset=utf-8", extra={"Service-Worker-Allowed": start})
+
     def get(self, path):
         if path in ("app", "app.webmanifest"):
             return self.installieren(path)
+        if path == "sw.js":
+            return self.direktstart()
         if re.fullmatch(r"icons/(any-512|any-192|mask-512)\.png", path):
             return self.datei(os.path.join(HERE, path), "image/png")
         if path == "":
