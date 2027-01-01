@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.14.3
+- Yoga-Bilder kommen jetzt nur noch aus der Yoga API, für 46 der 61 Haltungen. Inside Yoga lässt automatische Abrufe nicht zu
+
 ## 0.14.2
 - Training: „Weiter“ geht immer zur nächsten Übung, nach der letzten einer Muskelgruppe zur ersten der nächsten. Bei der letzten Übung steht „Abschließen“
 - Direktstart: Der rote Streifen an der Gestenleiste unten ist weg. Die Startseite reicht jetzt bis zum unteren Rand und bekommt dort die Farbe des Designs

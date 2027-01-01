@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.14.2"
+VERSION = "0.14.3"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen", "supplement"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -1219,30 +1219,21 @@ def ki_training(person, b):
 
 
 # ---------- Yoga-Bilder ----------
-# Zeichnungen von Inside Yoga (laut Impressum nur für den privaten Gebrauch) und aus der Yoga API. Sie liegen deshalb nicht in der App:
-# Jede Installation holt sie erst auf Wunsch selbst und behält sie nur bei sich. Je Haltung gilt die erste Quelle, die antwortet.
-# „name/“ ist eine Seite von Inside Yoga, die ihr Bild nennt, „12_Name.jpg“ dort eine Datei, „v…“ ein Bild der Yoga API (https://github.com/alexcumplido/yoga-api).
-YOGA_INSIDE = os.environ.get("TB_YOGA", "https://insideyoga.org").rstrip("/")
+# Zeichnungen aus der Yoga API (https://github.com/alexcumplido/yoga-api). Jede Installation holt sie erst auf Wunsch selbst und behält sie bei sich.
 YOGA_API = os.environ.get("TB_YOGA_API", "https://res.cloudinary.com/dko1be2jy/image/upload/fl_sanitize").rstrip("/")
-YOGA_PAUSE = float(os.environ.get("TB_YOGA_PAUSE", "1"))
+YOGA_PAUSE = float(os.environ.get("TB_YOGA_PAUSE", ".5"))
 YOGA_ORT = os.path.join(DATA, "yoga")
-YOGA_BILDER = {k: v.split() for k, v in {
-    "schneidersitz": "sukhasana/", "kind": "18_Balasana.jpg v1676483079/yoga-api/10_wzpo85.png", "katze": "62_Marjaryasana.jpg v1676483075/yoga-api/7_a6aspg.png", "kuh": "bitilasana/ v1676483077/yoga-api/8_wi10sn.png",
-    "hund": "adho-mukha-svanasana/ v1676483081/yoga-api/15_vkviqn.png", "berg": "tadasana/", "gestreckter-berg": "21_Urdhva-Hastasana.jpg v1676483095/yoga-api/39_hqj0sa.png", "vorbeuge": "uttanasana/ v1676483093/yoga-api/38_yb3thk.png",
-    "halbe-vorbeuge": "ardha-uttanasana/", "stuhl": "utkatasana/ v1676483078/yoga-api/9_ewvoun.png", "krieger-1": "virabhadrasana-i/ v1676483096/yoga-api/44_dqeayo.png", "krieger-2": "virabhadrasana-ii/ v1676483096/yoga-api/45_ehimr1.png",
-    "krieger-3": "virabhadrasana-iii/ v1676483097/yoga-api/46_lz6v7i.png", "dreieck": "trikonasana/ v1676483096/yoga-api/42_jawxqw.png", "seitwinkel": "utthita-parsvakonasana/ v1676483083/yoga-api/18_aqufak.png",
-    "pyramide": "parsvottanasana/ v1676483089/yoga-api/28_uu58tt.png", "baum": "vrksasana/ v1676483094/yoga-api/41_veknug.png", "ausfallschritt": "anjaneyasana/ v1676483080/yoga-api/12_pv4p1z.png", "eidechse": "utthan-pristhasana/",
-    "girlande": "malasana/ v1676483093/yoga-api/37_moh7ii.png", "brett": "14_Phalakasana.jpg v1676483088/yoga-api/26_mxkzlo.png", "unterarmstuetz": "130_Phalakasana-Variation.jpg", "seitstuetz": "16_Vasisthasana.jpg v1676483093/yoga-api/34_qle5tp.png",
-    "delfin": "46_Catur-Svanasana.jpg v1676483080/yoga-api/14_k9lr9a.png", "kobra": "13_Bhujangasana.jpg", "heuschrecke": "125_Salabasana.jpg", "kamel": "61_Ustrasana.jpg v1676483075/yoga-api/6_ri1w0e.png",
-    "taube": "v1676483088/yoga-api/24_ulgsjo.png", "boot": "v1676483071/yoga-api/1_txmirf.png", "bruecke": "112_Sethu-Bandha-Sarvangasana.jpg v1676483074/yoga-api/4_qq6nxw.png",
-    "sitzende-vorbeuge": "paschimottanasana/ v1676483091/yoga-api/30_gumpl3.png", "kopf-knie": "janusirsasana/", "drehsitz": "99_Ardha-Matsyendrasana.jpg v1676483091/yoga-api/32_hafoa0.png", "knie-brust": "apanasana/",
-    "liegende-taube": "114_Supta-Kapotasana.jpg", "baby": "113_Ananda-Balasana.jpg", "beine-wand": "viparita-karani/", "ruhe": "119_Savasana.jpg v1676483078/yoga-api/11_dczyrp.png",
-    "lotus": "v1676483091/yoga-api/31_ozseum.png", "sphinx": "124_Salamba-Bhujangasana.jpg v1676483092/yoga-api/35_dytwvz.png", "heraufschauender-hund": "129_Urdhva-Mukha-Svanasana.jpg v1676483096/yoga-api/43_m3nxjk.png",
-    "vorbeuge-schulter": "v1676483085/yoga-api/20_uogrfq.png", "umgekehrter-krieger": "viparita-virabhadrasana/ v1676483089/yoga-api/29_ww7bot.png", "halbmond": "ardha-chandrasana/ v1676483085/yoga-api/21_etedlp.png",
-    "adler": "v1676483081/yoga-api/16_g7ueht.png", "hand-fuss": "utthita-hasta-padangusthasana/ v1676483084/yoga-api/17_l9joyu.png", "kraehe": "bakasana/ v1676483083/yoga-api/13_hdjxuz.png", "bogen": "v1676483072/yoga-api/3_aa0fgk.png",
-    "halbes-boot": "ardha-navasana/ v1676483073/yoga-api/2_ozh7sv.png", "schmetterling": "v1676483074/yoga-api/5_i64gif.png", "graetsche": "v1676483093/yoga-api/40_dkmow6.png", "koenigstaube": "86_Eka-Pada-Rajakapotasana.jpg v1676483087/yoga-api/25_rssro9.png",
-    "rad": "v1676483097/yoga-api/47_w2jsof.png", "spagat": "hanumanasana/ v1676483092/yoga-api/36_a2z20a.png", "handstand": "adho-mukha-vrksasana/ v1676483085/yoga-api/22_ojzmr8.png", "unterarmstand": "pincha-mayurasana/ v1676483084/yoga-api/19_jadqwc.png",
-    "schulterstand": "v1676483091/yoga-api/33_r7motl.png", "pflug": "v1676483088/yoga-api/27_m4yux9.png"}.items()}
+YOGA_BILDER = {
+    "kind": "v1676483079/10_wzpo85.png", "katze": "v1676483075/7_a6aspg.png", "kuh": "v1676483077/8_wi10sn.png", "hund": "v1676483081/15_vkviqn.png", "gestreckter-berg": "v1676483095/39_hqj0sa.png",
+    "vorbeuge": "v1676483093/38_yb3thk.png", "stuhl": "v1676483078/9_ewvoun.png", "krieger-1": "v1676483096/44_dqeayo.png", "krieger-2": "v1676483096/45_ehimr1.png", "krieger-3": "v1676483097/46_lz6v7i.png",
+    "dreieck": "v1676483096/42_jawxqw.png", "seitwinkel": "v1676483083/18_aqufak.png", "pyramide": "v1676483089/28_uu58tt.png", "baum": "v1676483094/41_veknug.png",
+    "ausfallschritt": "v1676483080/12_pv4p1z.png", "girlande": "v1676483093/37_moh7ii.png", "brett": "v1676483088/26_mxkzlo.png", "seitstuetz": "v1676483093/34_qle5tp.png",
+    "delfin": "v1676483080/14_k9lr9a.png", "kamel": "v1676483075/6_ri1w0e.png", "taube": "v1676483088/24_ulgsjo.png", "boot": "v1676483071/1_txmirf.png", "bruecke": "v1676483074/4_qq6nxw.png",
+    "sitzende-vorbeuge": "v1676483091/30_gumpl3.png", "drehsitz": "v1676483091/32_hafoa0.png", "ruhe": "v1676483078/11_dczyrp.png", "lotus": "v1676483091/31_ozseum.png", "sphinx": "v1676483092/35_dytwvz.png",
+    "heraufschauender-hund": "v1676483096/43_m3nxjk.png", "vorbeuge-schulter": "v1676483085/20_uogrfq.png", "umgekehrter-krieger": "v1676483089/29_ww7bot.png", "halbmond": "v1676483085/21_etedlp.png",
+    "adler": "v1676483081/16_g7ueht.png", "hand-fuss": "v1676483084/17_l9joyu.png", "kraehe": "v1676483083/13_hdjxuz.png", "bogen": "v1676483072/3_aa0fgk.png", "halbes-boot": "v1676483073/2_ozh7sv.png",
+    "schmetterling": "v1676483074/5_i64gif.png", "graetsche": "v1676483093/40_dkmow6.png", "koenigstaube": "v1676483087/25_rssro9.png", "rad": "v1676483097/47_w2jsof.png", "spagat": "v1676483092/36_a2z20a.png",
+    "handstand": "v1676483085/22_ojzmr8.png", "unterarmstand": "v1676483084/19_jadqwc.png", "schulterstand": "v1676483091/33_r7motl.png", "pflug": "v1676483088/27_m4yux9.png"}
 YOGA_LAUF = {"an": False, "fertig": 0, "fehlt": [], "fehler": ""}
 JPEG, PNG = b"\xff\xd8\xff", b"\x89PNG\r\n"
 
@@ -1254,32 +1245,14 @@ def yoga_da():
         return []
 
 
-def yoga_hole(basis, pfad):
+def yoga_bild(quelle):
     """Lädt nur von der Quelle selbst, auch nach einer Weiterleitung."""
-    q = urllib.request.Request(f"{basis}/{pfad}", headers={"User-Agent": f"GymBuddy/{VERSION} (https://github.com/ComCane/gymbuddy-addon)"})
+    q = urllib.request.Request(f"{YOGA_API}/{quelle.replace('/', '/yoga-api/')}", headers={"User-Agent": f"GymBuddy/{VERSION} (https://github.com/ComCane/gymbuddy-addon)"})
     with urllib.request.urlopen(q, timeout=20) as a:
-        if not a.geturl().startswith(basis + "/"):
+        if not a.geturl().startswith(YOGA_API + "/"):
             raise ValueError("fremde Adresse")
         d = a.read(3_000_001)
-    time.sleep(YOGA_PAUSE)
-    if len(d) > 3_000_000:
-        raise ValueError("zu groß")
-    return d
-
-
-def yoga_bild(quelle):
-    if re.match(r"v\d+/", quelle):
-        d = yoga_hole(YOGA_API, quelle)
-    elif quelle.endswith("/"):
-        seite = yoga_hole(YOGA_INSIDE, "asana-library/" + quelle).decode("utf-8", "replace")
-        m = re.search(r'<meta[^>]+property="og:image"[^>]+content="([^"]+/\d+_[^"/]+\.jpg)"', seite)
-        adresse = html.unescape(m[1]) if m else ""
-        if not adresse.startswith(YOGA_INSIDE + "/"):
-            raise ValueError("kein Bild auf der Seite")
-        d = yoga_hole(YOGA_INSIDE, adresse[len(YOGA_INSIDE) + 1:])
-    else:
-        d = yoga_hole(YOGA_INSIDE, "wp-content/uploads/2024/03/" + quelle)
-    if not d.startswith((JPEG, PNG)):
+    if len(d) > 3_000_000 or not d.startswith((JPEG, PNG)):
         raise ValueError("kein Bild")
     return d
 
@@ -1288,27 +1261,23 @@ def yoga_laden():
     try:
         os.makedirs(YOGA_ORT, exist_ok=True)
         da, pech = set(yoga_da()), 0
-        for k, quellen in YOGA_BILDER.items():
+        for k, quelle in YOGA_BILDER.items():
             if "yoga-" + k not in da:
-                for quelle in quellen:
-                    try:
-                        bild = yoga_bild(quelle)
-                    except (OSError, ValueError) as e:
-                        print(f"Yoga-Bild {k} ({quelle}): {e}", flush=True)
-                        time.sleep(YOGA_PAUSE)
-                        continue
+                try:
+                    bild = yoga_bild(quelle)
                     pfad = os.path.join(YOGA_ORT, f"yoga-{k}.bild")
                     with open(pfad + ".neu", "wb") as f:
                         f.write(bild)
                     os.replace(pfad + ".neu", pfad)
                     pech = 0
-                    break
-                else:
+                except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as e:
+                    print(f"Yoga-Bild {k}: {e}", flush=True)
                     YOGA_LAUF["fehlt"].append(k)
                     pech += 1
                     if pech >= 4:
-                        YOGA_LAUF["fehler"] = "Die Seiten mit den Bildern antworten gerade nicht. Versuch es später noch einmal."
+                        YOGA_LAUF["fehler"] = "Die Seite mit den Bildern antwortet gerade nicht. Versuch es später noch einmal."
                         break
+                time.sleep(YOGA_PAUSE)
             YOGA_LAUF["fertig"] += 1
     except Exception as e:
         print("Yoga-Bilder:", e, flush=True)

@@ -49,7 +49,7 @@ Auf der Trainingsseite wählst du Yoga, Körpergewicht oder Gym, dann Muskeln, Z
 - Nach dem Training kannst du es als Plan speichern. Solche Pläne behalten ihr eigenes Wiederholungsziel und steigern getrennt von deinen anderen Plänen.
 
 ## Yoga-Bilder
-Die 61 Yoga-Haltungen haben einfache Figuren als Bild. Im Menü unter „App und Home Assistant“ bei „Yoga-Bilder“ kannst du für 58 davon farbige Zeichnungen laden. Sie stammen von [Inside Yoga](https://insideyoga.org/asana-library/), laut Impressum nur für den privaten Gebrauch, und aus der [Yoga API](https://github.com/alexcumplido/yoga-api) von Alexandre Cumplido, dort teils gemeinfrei, teils von dDara und monkik (flaticon.com). Deshalb liegen sie nicht in der App: GymBuddy holt sie einmal in langsamer Folge und speichert sie nur auf deinem Home Assistant. Mit „Löschen“ sind sie wieder weg.
+Die 61 Yoga-Haltungen haben einfache Figuren als Bild. Im Menü unter „App und Home Assistant“ bei „Yoga-Bilder“ kannst du für 46 davon farbige Zeichnungen laden. Sie stammen aus der [Yoga API](https://github.com/alexcumplido/yoga-api) von Alexandre Cumplido, teils gemeinfrei, teils von dDara und monkik (flaticon.com). GymBuddy holt sie einmal und speichert sie auf deinem Home Assistant. Mit „Löschen“ sind sie wieder weg.
 
 ## Supplements
 Im Menü unter „Profil“ bei „Supplements“ trägst du ein, was du nimmst: per Barcode, mit einem Foto der Packung oder aus der Liste. Foto und Text wertet Claude über WhatsToCook aus. Die Menge lässt sich immer selbst einstellen.
