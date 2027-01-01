@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.14.1
+- Supplements: Empfehlung nach den Werten der europäischen Lebensmittelbehörde EFSA für Erwachsene. Das Minimum ist der Referenzwert, gewarnt wird erst über dem Maximum
+
 ## 0.14.0
 - KI-Training statt „Freies Training“: Yoga, Körpergewicht oder Gym wählen, dazu Muskeln, Ziel, Geräte, Anspruch und Dauer. Claude stellt daraus ein Training aus der Übungsdatenbank zusammen. Nach dem Training fragt GymBuddy, ob es als Plan bleiben soll
 - 41 Yoga-Haltungen mit Bild und deutscher Anleitung in der Übungsdatenbank
