@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.14.3"
+VERSION = "0.15.0"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen", "supplement"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -1556,10 +1556,13 @@ class Handler(BaseHTTPRequestHandler):
         if not re.fullmatch(r"/|(/[\w-]{1,80}){1,4}", start):
             raise Fail("Bitte die Installation in GymBuddy im Menü unter „App und Home Assistant“ bei „App auf dem Handy“ starten.")
         if path == "app.webmanifest":
+            # theme_color färbt in der installierten App dauerhaft die Gestenleiste unten, die Seite selbst kann das nicht ändern
+            leiste = q.get("leiste", [""])[0]
+            leiste = leiste if re.fullmatch(r"[0-9a-f]{6}", leiste) else "20252a"
             icons = [{"src": f"icons/{n}.png", "sizes": g, "type": "image/png", "purpose": z} for n, g, z in
                      (("any-512", "512x512", "any"), ("any-192", "192x192", "any"), ("mask-512", "512x512", "maskable"))]
             return self.reply({"id": "/gymbuddy", "name": "GymBuddy", "short_name": "GymBuddy", "lang": "de", "start_url": start, "scope": start, "display": "standalone",
-                               "background_color": "#c23c1b", "theme_color": "#c23c1b", "icons": icons}, kind="application/manifest+json; charset=utf-8")
+                               "background_color": "#c23c1b", "theme_color": "#" + leiste, "icons": icons}, kind="application/manifest+json; charset=utf-8")
         with open(os.path.join(HERE, "app.html"), encoding="utf-8") as f:
             return self.reply(f.read().replace("{{start}}", start).encode(), kind="text/html; charset=utf-8")
 

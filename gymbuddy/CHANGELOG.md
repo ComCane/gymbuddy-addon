@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.15.0
+- Ton am Ende der Satzpause: neun Möglichkeiten zur Auswahl, darunter Gong, Glocke, Boxring und „Kein Ton“. Im Menü unter „Profil“ bei „Satzpausen, Ton und Aufwärmsatz“
+- Direktstart: Die Gestenleiste unten ist nicht mehr rot, sondern hat die Farbe der unteren Leiste von GymBuddy. Chrome legt diese Farbe beim Installieren fest, deshalb muss die App auf dem Handy einmal entfernt und neu installiert werden
+
 ## 0.14.3
 - Yoga-Bilder kommen jetzt nur noch aus der Yoga API, für 46 der 61 Haltungen. Inside Yoga lässt automatische Abrufe nicht zu
 

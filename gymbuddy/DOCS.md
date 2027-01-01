@@ -24,7 +24,7 @@ Standard sind 6 bis 8 Wiederholungen, bei Körpergewicht, Widerstandsband, Zusat
 ## Ausweichübungen, Aufwärmsatz und Pausen
 Unter „Training“ bei einem Plan auf den Stift tippen. „Ähnliche zusammenfassen“ fasst gleiche Bewegungen zusammen, „Mit voriger zusammenfassen“ und „Lösen“ ordnen einzelne Übungen zu. Im Training steht dann zur Wahl, welche dran ist. Vorgeschlagen wird die zuletzt gemachte. Jede behält ihr eigenes Gewicht und ihre eigene Steigerung. Beim Wechsel mitten in einer Übung bleiben erledigte Sätze erhalten.
 
-Pausen und Aufwärmsatz stehen im Menü unter „Profil“ bei „Satzpausen und Aufwärmsatz“. Voreingestellt sind 1 Minute nach dem Aufwärmsatz, 2 Minuten nach einem Satz und 3 Minuten bis zur nächsten Übung.
+Pausen und Aufwärmsatz stehen im Menü unter „Profil“ bei „Satzpausen, Ton und Aufwärmsatz“. Dort wählst du auch den Ton, der am Ende der Pause kommt. Voreingestellt sind 1 Minute nach dem Aufwärmsatz, 2 Minuten nach einem Satz und 3 Minuten bis zur nächsten Übung.
 
 ## Anleitungen auf Deutsch
 Die englischen Anleitungen des Datensatzes übersetzt Claude beim ersten Öffnen und gleicht sie mit dem Bild ab. Das läuft über den Schlüssel aus WhatsToCook und kostet pro Übung einmalig einen kleinen Betrag. Ohne Schlüssel bleibt der englische Text stehen.
@@ -109,6 +109,8 @@ Gewicht und Körperfett kommen automatisch aus Google Health. Direkt und mit Mus
 
 ## Als App auf dem Handy
 Home Assistant in Chrome auf dem Handy öffnen (über das Chrome-Symbol, nicht aus einer schon installierten App heraus), über die Adresse, die auch unterwegs funktioniert, und dort anmelden. In GymBuddy im Menü unter „App und Home Assistant“ bei „App auf dem Handy“ auf „Als App installieren“ tippen. Fehlt der Knopf, geht es auch über das Chrome-Menü ⋮ und „Zum Startbildschirm hinzufügen“, solange GymBuddy geöffnet ist. Auf dem Handy blendet GymBuddy die obere Leiste von Home Assistant aus. Am selben Ort lässt sie sich wieder anzeigen und das Menü öffnen.
+
+Die Gestenleiste ganz unten bekommt die Farbe der unteren Leiste von GymBuddy, bei „Auto“ die dunkle. Chrome legt sie beim Installieren fest. Nach einem Wechsel von Farben oder Design die App entfernen und neu installieren, damit sie wieder passt.
 
 ### Direktstart
 Der Schalter „Direktstart“ steht am selben Ort. Die installierte App zeigt beim Start dann nur das Symbol und danach direkt GymBuddy, ohne den Ladebildschirm von Home Assistant. Er gilt nur für das jeweilige Gerät und braucht eine https-Adresse. In der App von Home Assistant selbst gibt es ihn nicht.

@@ -2,7 +2,7 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#c23c1b"><meta name="color-scheme" content="dark"><title>GymBuddy</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#c23c1b;color:#fff}
-/* Die Seite reicht bis unter die Gestenleiste (viewport-fit=cover), sonst malt Chrome dort einen Streifen in der Farbe aus dem Manifest, also Rot. GymBuddy selbst endet darüber. */
+/* Die Seite reicht bis unter die Gestenleiste (viewport-fit=cover), sobald Chrome das in installierten Apps unterstützt. Bis dahin malt Chrome dort einen Streifen in der theme_color aus dem Manifest. GymBuddy selbst endet darüber. */
 #unten{position:fixed;visibility:hidden;height:env(safe-area-inset-bottom,0px)}iframe{position:fixed;inset:0;width:100%;height:calc(100% - env(safe-area-inset-bottom,0px));border:0}
 #cover{position:fixed;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;background:#c23c1b;font:18px/1.5 system-ui,sans-serif;transition:opacity .18s}
 /* Die Hantel ist so groß wie im Startbild von Android (gemessen am Galaxy S24+). Symbol und Hintergrund haben dasselbe Rot. */
