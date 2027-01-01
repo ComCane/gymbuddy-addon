@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.14.0
+- KI-Training statt „Freies Training“: Yoga, Körpergewicht oder Gym wählen, dazu Muskeln, Ziel, Geräte, Anspruch und Dauer. Claude stellt daraus ein Training aus der Übungsdatenbank zusammen. Nach dem Training fragt GymBuddy, ob es als Plan bleiben soll
+- 41 Yoga-Haltungen mit Bild und deutscher Anleitung in der Übungsdatenbank
+- Übungen nach Zeit haben einen Countdown, der den Satz selbst abhakt. Beim Yoga geht es danach von allein mit der nächsten Haltung weiter
+- Supplements: im Menü unter „Profil“ per Barcode, Foto oder aus der Liste hinzufügen. GymBuddy empfiehlt die Menge nach dem Tagesbedarf der WHO, warnt bei zu viel und sagt, wie du sie einnimmst
+- Erinnerung an Supplements über Home Assistant, morgens und abends. Die Benachrichtigung nennt Menge und Mahlzeit. Abhaken geht dort oder auf der Startseite
+- Der obere Bereich steht fest, auch die Tagesauswahl bei Ernährung und Schlaf. Nur der Bereich darunter wird gescrollt
+- Seitlich wischen wechselt den Reiter. Im laufenden Training und in Fenstern ist das aus
+- Kleinere Überschriften, der Inhalt beginnt weiter oben
+- Training: An den Übungen steht, wie viele Sätze erledigt sind, zum Beispiel 1/3 nach dem ersten Satz. Vorher steht dort nichts. Angefangene Übungen zeigen das auch, wenn du zu einer anderen wechselst
+- Direktstart: kein roter Balken mehr am unteren Rand. Das Startbild bleibt etwas länger stehen und soll den weißen Streifen beim Öffnen verdecken
+
 ## 0.13.1
 - Startbild in der Farbe des Symbols: weiße Hantel auf Rot, vom Antippen bis GymBuddy da ist. Die Statusleiste folgt danach dem gewählten Design. Das rote Startbild von Android erscheint, sobald die App neu installiert ist
 

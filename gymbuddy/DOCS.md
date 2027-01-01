@@ -7,6 +7,8 @@ Trainingspläne, Sätze mit Live-Puls, Belastung und die Werte aus Google Health
 2. Im Menü (drei Striche oben rechts) unter „Profil“ bei „Körperdaten“ das Geburtsjahr eintragen. Daraus entstehen Maximalpuls und Pulszonen.
 3. Unter „Training“ einen Plan anlegen und starten.
 
+Zwischen den Reitern wechselst du unten über die Leiste oder indem du seitlich wischst. Im laufenden Training ist das Wischen aus, damit nichts versehentlich wechselt.
+
 Die Installation lädt einmalig rund 140 MB Übungsbilder aus dem Projekt exercises-dataset. Bilder und Animationen sind © Gym visual, https://gymvisual.com/, und hier nur für die private Nutzung gedacht.
 
 ## Training und Statistik
@@ -37,6 +39,21 @@ Fotos und Beschreibungen wertet Claude aus, über den Schlüssel, der in WhatsTo
 
 ## Intervallfasten
 Im Menü unter „Profil“ bei „Intervallfasten“ einschaltbar, mit den Rhythmen 12:12, 14:10, 16:8 und 18:6, ausgelassenen Mahlzeiten und Fastentagen. Du wählst den Fastenbeginn in Viertelstunden, das Ende ergibt sich aus dem Rhythmus. Das Kalorienziel ändert sich dadurch nicht. Eintragen lässt sich auch in einer ausgelassenen Mahlzeit.
+
+## KI-Training
+Auf der Trainingsseite wählst du Yoga, Körpergewicht oder Gym, dann Muskeln, Ziel, Geräte, Anspruch und Dauer. Claude stellt daraus über WhatsToCook (ab Version 1.16.0) ein Training zusammen. Jeder Vorschlag ist eine Anfrage an die Claude-API und kostet etwas Guthaben.
+
+- Claude bekommt deine Auswahl, eine passende Liste aus der Übungsdatenbank, welche Übungen du schon gemacht hast und welche Muskeln in den letzten drei Tagen dran waren. Name, Körperdaten und Gesundheitswerte gehen nicht mit.
+- Claude kann nur Übungen aus dieser Liste nehmen. Sätze und Haltezeiten passt GymBuddy an die gewählte Dauer an.
+- Die Gewichte rechnet GymBuddy aus deinen letzten Trainings auf das Wiederholungsziel um. Bei „Locker“ im Gym sind sie 10 % leichter, und das Training zählt nicht für die Steigerung.
+- Nach dem Training kannst du es als Plan speichern. Solche Pläne behalten ihr eigenes Wiederholungsziel und steigern getrennt von deinen anderen Plänen.
+
+## Supplements
+Im Menü unter „Profil“ bei „Supplements“ trägst du ein, was du nimmst: per Barcode, mit einem Foto der Packung oder aus der Liste. Foto und Text wertet Claude über WhatsToCook aus. Die Menge lässt sich immer selbst einstellen.
+
+Die Empfehlung richtet sich nach dem Tagesbedarf laut FAO/WHO für Alter und Geschlecht. Die WHO nennt aber keine Mengen für Nahrungsergänzung. Deshalb deckelt GymBuddy mit den Höchstmengen des Bundesinstituts für Risikobewertung (BfR) und warnt ab den sicheren Gesamtmengen der EFSA. Für Kreatin gilt der EU-Wert von 3 g. Die Angaben ersetzen keinen ärztlichen Rat.
+
+Für die Erinnerung legt die App `sensor.gymbuddy_<name>_supplements_morgens` und `…_abends` an. Ihr Zustand ist die nächste Uhrzeit, das Attribut `text` der fertige Text. Eine Automation löst mit dem Zeitauslöser auf diesen Sensor aus und schickt `{{ state_attr('sensor.gymbuddy_<name>_supplements_morgens', 'text') }}`. Ein Helfer (`input_boolean`) gleicht „Genommen“ ab: Schaltet ihn die Automation ein, ist die Einnahme auch in GymBuddy abgehakt, und umgekehrt. „Auslassen“ zählt dort ebenfalls als erledigt. Heute abgehakte Supplements lösen keine Erinnerung mehr aus.
 
 ## Pläne aus einer Datei
 Unter „Training“ lädt das Ordner-Symbol eine JSON-Datei: `{"art":"gymbuddy-plaene","plaene":[{"name":"Push","uebungen":[{"uebung":"gv-0025","saetze":3,"kg":60,"alt":[{"uebung":"gv-0289","saetze":3,"kg":24}]}]}]}`
