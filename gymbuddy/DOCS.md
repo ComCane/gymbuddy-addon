@@ -48,10 +48,17 @@ Auf der Trainingsseite wählst du Yoga, Körpergewicht oder Gym, dann Muskeln, Z
 - Die Gewichte rechnet GymBuddy aus deinen letzten Trainings auf das Wiederholungsziel um. Bei „Locker“ im Gym sind sie 10 % leichter, und das Training zählt nicht für die Steigerung.
 - Nach dem Training kannst du es als Plan speichern. Solche Pläne behalten ihr eigenes Wiederholungsziel und steigern getrennt von deinen anderen Plänen.
 
+## Yoga-Bilder
+Die 61 Yoga-Haltungen haben einfache Figuren als Bild. Im Menü unter „App und Home Assistant“ bei „Yoga-Bilder“ kannst du für 58 davon farbige Zeichnungen laden. Sie stammen von [Inside Yoga](https://insideyoga.org/asana-library/), laut Impressum nur für den privaten Gebrauch, und aus der [Yoga API](https://github.com/alexcumplido/yoga-api) von Alexandre Cumplido, dort teils gemeinfrei, teils von dDara und monkik (flaticon.com). Deshalb liegen sie nicht in der App: GymBuddy holt sie einmal in langsamer Folge und speichert sie nur auf deinem Home Assistant. Mit „Löschen“ sind sie wieder weg.
+
 ## Supplements
 Im Menü unter „Profil“ bei „Supplements“ trägst du ein, was du nimmst: per Barcode, mit einem Foto der Packung oder aus der Liste. Foto und Text wertet Claude über WhatsToCook aus. Die Menge lässt sich immer selbst einstellen.
 
 Die Empfehlung richtet sich nach der europäischen Lebensmittelbehörde EFSA, für Erwachsene und getrennt nach Geschlecht. Das Minimum ist der Referenzwert für den Tag samt Essen (PRI oder AI), das Maximum die Höchstmenge (UL) oder sichere Menge. GymBuddy empfiehlt so viel, dass das Minimum erreicht ist, und warnt über dem Maximum. Bei Magnesium gelten für Supplements höchstens 250 mg. Für Vitamin K2 und Chrom nennt die EFSA keinen Wert, für Kreatin gilt der EU-Wert von 3 g. Bei Eisen, Vitamin A und Kalium gibt es keine automatische Empfehlung. Die Angaben ersetzen keinen ärztlichen Rat.
+
+Unter „Einschätzung“ steht, was deine Supplements abdecken und was vielleicht sinnvoll ist. Hast du an mindestens sieben der letzten 14 Tage Essen eingetragen, schätzt Claude auf Knopfdruck auch, was bei deiner Ernährung zu kurz kommen könnte, auf Wunsch alle zwei Wochen von selbst. Claude bekommt dafür nur die Namen der Gerichte. Das ist eine grobe Schätzung und ersetzt keinen Blutwert.
+
+Abhaken kannst du auf der Startseite, in der Benachrichtigung oder im Reiter „Ernährung“. Dort stehen die Supplements je nach Uhrzeit bei Frühstück, Mittag- oder Abendessen. Entfällt die Mahlzeit beim Fasten, rücken sie zur nächsten.
 
 Für die Erinnerung legt die App `sensor.gymbuddy_<name>_supplements_morgens` und `…_abends` an. Ihr Zustand ist die nächste Uhrzeit, das Attribut `text` der fertige Text. Eine Automation löst mit dem Zeitauslöser auf diesen Sensor aus und schickt `{{ state_attr('sensor.gymbuddy_<name>_supplements_morgens', 'text') }}`. Ein Helfer (`input_boolean`) gleicht „Genommen“ ab: Schaltet ihn die Automation ein, ist die Einnahme auch in GymBuddy abgehakt, und umgekehrt. „Auslassen“ zählt dort ebenfalls als erledigt. Heute abgehakte Supplements lösen keine Erinnerung mehr aus.
 

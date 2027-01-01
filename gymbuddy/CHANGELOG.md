@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.14.2
+- Training: „Weiter“ geht immer zur nächsten Übung, nach der letzten einer Muskelgruppe zur ersten der nächsten. Bei der letzten Übung steht „Abschließen“
+- Direktstart: Der rote Streifen an der Gestenleiste unten ist weg. Die Startseite reicht jetzt bis zum unteren Rand und bekommt dort die Farbe des Designs
+- Direktstart: Eine neue Startseite gilt schon beim nächsten Öffnen
+- Yoga: 20 neue Haltungen nach der Liste der Yoga API, zum Beispiel Adler, Krähe, Halbmond und Schmetterling. Sehr anspruchsvolle wie der Handstand kommen nie von selbst in ein KI-Training
+- Yoga-Bilder: Auf Wunsch lädt GymBuddy farbige Zeichnungen von Inside Yoga und aus der Yoga API für 58 der 61 Haltungen, im Menü unter „App und Home Assistant“. Sie bleiben auf deinem Home Assistant
+- Supplements: Einschätzung, was passt und was vielleicht fehlt. Nach sieben Tagen mit Einträgen schätzt Claude das auch anhand deiner Ernährung, auf Wunsch alle zwei Wochen von selbst
+- Supplements stehen im Reiter „Ernährung“ bei der passenden Mahlzeit und lassen sich dort abhaken, auch nachträglich
+- Supplements: Die Quellen sind eingeklappt
+
 ## 0.14.1
 - Supplements: Empfehlung nach den Werten der europäischen Lebensmittelbehörde EFSA für Erwachsene. Das Minimum ist der Referenzwert, gewarnt wird erst über dem Maximum
 
