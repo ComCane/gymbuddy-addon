@@ -10,9 +10,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get("TB_DATA", "/data")
 MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
+HA_WEB = os.environ.get("TB_HA_WEB", "http://homeassistant:8123")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.18.2"
+VERSION = "0.19.0"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen", "supplement", "gericht"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -147,7 +148,7 @@ def sensoren():
     # renpho: je Entität auch der Gerätename, weil ein Renpho-Konto mehrere Personen haben kann
     j = json.loads(ha("/template", {"template": """{% set ns = namespace(r=[]) %}{% for e in integration_entities('renpho') + integration_entities('renpho_health') %}
 {% set ns.r = ns.r + [[e, device_attr(e, 'name_by_user') or device_attr(e, 'name') or 'Renpho']] %}{% endfor %}
-{% set hc = namespace(r=[]) %}{% for e in integration_entities('mobile_app') if e.startswith('sensor.') and e | regex_search('sleep|schlaf|steps|schritte|calories|kalorien|heart_rate|herzfreq|respiratory|atemfreq|oxygen|sauerstoff|distan') %}{% set hc.r = hc.r + [[e, device_attr(e, 'name_by_user') or device_attr(e, 'name') or 'Handy']] %}{% endfor %}
+{% set hc = namespace(r=[]) %}{% for e in integration_entities('mobile_app') if e.startswith('sensor.') and e | regex_search('sleep|schlaf|awake|wach|steps|schritte|calories|kalorien|heart_rate|herzfreq|respiratory|atemfreq|oxygen|sauerstoff|distan') %}{% set hc.r = hc.r + [[e, device_attr(e, 'name_by_user') or device_attr(e, 'name') or 'Handy']] %}{% endfor %}
 {{ {'handy': hc.r, 'google': integration_entities('google_health') | list, 'renpho': ns.r, 'template': integration_entities('template') | list} | tojson }}"""}, roh=True))
     google = j["google"]
     states = {e["entity_id"]: e for e in ha("/states") if e["entity_id"].startswith("sensor.")}
@@ -196,6 +197,13 @@ def zahl(e, key):
     return round(n, 2)
 
 
+def unbrauchbar(key, e):
+    """Samsung Health gibt an Health Connect nur die Kalorien aufgezeichneter Workouts weiter. Die aktiven Kalorien stehen dann ohne Quelle
+    auf 0, und die Gesamtkalorien sind Workouts plus ein von Health Connect geschätzter Grundumsatz."""
+    q = (e.get("attributes") or {}).get("sources")
+    return key == "aktivkalorien" and q == [] or key == "gesamtkalorien" and q == ["com.sec.android.app.shealth"]
+
+
 def zuordnung(person):
     """Welcher HA-Sensor liefert welchen Wert. Google Health automatisch, alles andere nur nach eigener Wahl."""
     p = profil(person)
@@ -210,7 +218,7 @@ def zuordnung(person):
             out[key] = states[w]
         elif p.get("google"):
             out[key] = next((states[g] for g in sorted(google) if g in states and passt(key, states[g])), None)
-    return {k: v for k, v in out.items() if v}
+    return {k: v for k, v in out.items() if v and not unbrauchbar(k, v)}
 
 
 def gewicht_bezug():
@@ -245,7 +253,8 @@ def handys():
     for name, l in sorted(alle.items()):
         s = {}
         for key in HANDY_WERTE:
-            t = [i for i in l if passt(key, states[i]) and not (key == "schritte" and re.search(r"steps_sensor|schrittsensor", i))]
+            t = [i for i in l if passt(key, states[i]) and not unbrauchbar(key, states[i]) and not (key == "schritte" and re.search(r"steps_sensor|schrittsensor", i))
+                 and not (key == "aktivkalorien" and not re.search(r"total|daily|gesamt", i))]  # ohne „total“ ist es nur der letzte Einzelwert
             t.sort(key=lambda i: (not re.search(r"total|daily|gesamt|tag", i), i))
             if t:
                 s[key] = t[0]
@@ -1401,6 +1410,150 @@ def plan_zuordnen(person, b):
     return {"z": out}
 
 
+# ---------- Eigene Bilder für Übungen der Datenbank ----------
+def uebung_bild(person, b):
+    """Setzt ein hochgeladenes Bild bei einer Übung ein, für alle Personen dieser Installation. Ohne Bild gilt wieder das mitgelieferte."""
+    i, bild = b.get("id"), b.get("bild")
+    if i not in UEBUNGEN:
+        raise Fail("Diese Übung gibt es nicht.")
+    with LOCK:
+        if bild is not None and not DB.execute("SELECT 1 FROM bild WHERE id=? AND person=?", (str(bild), person)).fetchone():
+            raise Fail("Das Bild ist nicht angekommen. Versuch es noch einmal.")
+    alt = doc("*", "uebungsbild", i)
+    with LOCK, DB:
+        if bild is None:
+            DB.execute("DELETE FROM doc WHERE person='*' AND art='uebungsbild' AND id=?", (i,))
+        else:
+            DB.execute("INSERT OR REPLACE INTO doc VALUES(?,?,?,?,?)", ("*", "uebungsbild", i, json.dumps({"id": i, "bild": bild}), time.time()))
+        if alt and alt["bild"] != bild:
+            DB.execute("DELETE FROM bild WHERE id=?", (alt["bild"],))
+            try:
+                os.remove(os.path.join(DATA, "bilder", alt["bild"]))
+            except OSError:
+                pass
+    return {"ok": True}
+
+
+# ---------- Bilder mit KI ----------
+# Home Assistant erzeugt sie mit dem Bildmodell einer KI-Aufgabe, zum Beispiel über OpenRouter. GymBuddy sieht dabei keinen Schlüssel.
+# Jedes Bild ist erst ein Vorschlag und wird in der Oberfläche übernommen oder verworfen.
+KI_BILD = {"liste": [], "aktuell": None, "fehler": "", "lauf": False}
+KI_BILD_TEXT = """Create one square educational illustration for a strength training app.
+
+Exercise: {en} (German: {de})
+Equipment: {geraet}
+How it is done:
+{schritte}
+
+Show the most characteristic working position so that the exercise is recognisable at a glance. Get the biomechanics right: body position, grip, joint angles, direction of the load, and exactly the equipment the exercise needs, realistically built and complete. Cables run straight from the pulley to the handle.
+
+Style: detailed greyscale anatomical drawing, like a medical textbook plate. Athletic adult man, short hair, plain black shorts, barefoot, visible muscle anatomy in fine grey shading. Only the target muscle ({ziel}) is coloured in clear red{neben}. Everything else stays greyscale. Equipment in dark and light grey. Pure white background, no floor, no shadow, no scenery. The whole body and all equipment are inside the frame, seen slightly from the side.
+
+Exactly one person with two arms and two legs. No text, letters, logos, arrows, frames or watermarks.{hinweis}"""
+
+
+def ki_modell():
+    return (doc("*", "kibild", "modell") or {}).get("entity")
+
+
+def ki_bild_weg(i):
+    alt = doc("*", "bildvorschlag", i)
+    if alt:
+        with LOCK, DB:
+            DB.execute("DELETE FROM doc WHERE person='*' AND art='bildvorschlag' AND id=?", (i,))
+            DB.execute("DELETE FROM bild WHERE id=?", (alt["bild"],))
+        try:
+            os.remove(os.path.join(DATA, "bilder", alt["bild"]))
+        except OSError:
+            pass
+
+
+def ki_bild_holen(i, hinweis, modell):
+    u = UEBUNGEN[i]
+    text = KI_BILD_TEXT.format(en=u["name"], de=u.get("name_de") or u["name"], geraet=u.get("geraet"), schritte="\n".join("- " + s for s in u.get("schritte") or []), ziel=u.get("zielmuskel"),
+                               neben=f", the assisting muscles ({', '.join(u['nebenmuskeln'])}) in pale red" if u.get("nebenmuskeln") else "", hinweis="\n\nPay special attention to: " + hinweis if hinweis else "")
+    q = urllib.request.Request(HA_API + "/services/ai_task/generate_image?return_response", json.dumps({"task_name": "GymBuddy " + i, "entity_id": modell, "instructions": text}).encode(),
+                               {"Authorization": "Bearer " + os.environ.get("SUPERVISOR_TOKEN", ""), "content-type": "application/json"})
+    try:
+        with urllib.request.urlopen(q, timeout=240) as r:
+            a = json.load(r).get("service_response") or {}
+    except urllib.error.HTTPError as e:
+        print("Home Assistant meldet beim Bild", e.code, e.read(500).decode("utf-8", "replace"))
+        raise Fail("Home Assistant konnte das Bild nicht erzeugen. Oft fehlt Guthaben, oder das Modell kann keine Bilder. Mehr steht im Protokoll von Home Assistant.")
+    except (OSError, ValueError):
+        raise Fail("Home Assistant hat nicht rechtzeitig geantwortet.")
+    url = str(a.get("url") or "")
+    if not url.startswith("/"):
+        raise Fail("Home Assistant hat kein Bild geliefert.")
+    try:
+        with urllib.request.urlopen(HA_WEB + url, timeout=60) as r:
+            roh = r.read(20_000_001)
+    except OSError as e:
+        print("Bild nicht abholbar:", type(e).__name__)
+        raise Fail("Das Bild ist fertig, ließ sich aber nicht von Home Assistant abholen.")
+    if len(roh) > 20_000_000:
+        raise Fail("Das Bild ist zu groß.")
+    key = secrets.token_hex(10) + "." + bildart(roh)
+    with open(os.path.join(DATA, "bilder", key), "wb") as f:
+        f.write(roh)
+    ki_bild_weg(i)
+    with LOCK, DB:
+        DB.execute("INSERT INTO bild VALUES(?,?)", (key, "*"))
+        DB.execute("INSERT OR REPLACE INTO doc VALUES(?,?,?,?,?)", ("*", "bildvorschlag", i, json.dumps({"id": i, "bild": key}), time.time()))
+
+
+def ki_bild_lauf():
+    daneben = 0
+    while True:
+        with LOCK:
+            if not KI_BILD["liste"]:
+                KI_BILD.update(lauf=False, aktuell=None)
+                return
+            i, hinweis = KI_BILD["liste"].pop(0)
+            KI_BILD["aktuell"] = i
+        try:
+            ki_bild_holen(i, hinweis, ki_modell())
+            daneben = 0
+        except Exception as e:  # nach zwei Fehlern in Folge aufhören, damit nichts unnötig kostet
+            daneben += 1
+            if not isinstance(e, Fail):
+                print("Fehler beim KI-Bild:", repr(e))
+            with LOCK:
+                KI_BILD["fehler"] = str(e) if isinstance(e, Fail) else "Da ist etwas schiefgegangen."
+                if daneben > 1:
+                    KI_BILD["liste"].clear()
+
+
+def ki_bilder(person, b=None):
+    b = b or {}
+    if "modell" in b:
+        with LOCK, DB:
+            if re.fullmatch(r"ai_task\.\w+", str(b["modell"] or "")):
+                DB.execute("INSERT OR REPLACE INTO doc VALUES(?,?,?,?,?)", ("*", "kibild", "modell", json.dumps({"entity": b["modell"]}), time.time()))
+            else:
+                DB.execute("DELETE FROM doc WHERE person='*' AND art='kibild'")
+    if b.get("verwerfen") in UEBUNGEN:
+        ki_bild_weg(b["verwerfen"])
+    if b.get("stopp"):
+        with LOCK:
+            KI_BILD["liste"].clear()
+    neu = [i for i in (b.get("ids") if isinstance(b.get("ids"), list) else [])[:200] if i in UEBUNGEN]
+    if neu:
+        if not ki_modell():
+            raise Fail("Wähl zuerst aus, womit die Bilder erzeugt werden.")
+        with LOCK:
+            da = {i for i, _ in KI_BILD["liste"]} | {KI_BILD["aktuell"]}
+            KI_BILD["liste"] += [(i, str(b.get("hinweis") or "").strip()[:300]) for i in dict.fromkeys(neu) if i not in da]
+            KI_BILD["fehler"] = ""
+            los = not KI_BILD["lauf"]
+            KI_BILD["lauf"] = True
+        if los:
+            threading.Thread(target=ki_bild_lauf, daemon=True).start()
+    wahl = [] if b else [{"id": e["entity_id"], "name": (e.get("attributes") or {}).get("friendly_name") or e["entity_id"]} for e in ha("/states") if e["entity_id"].startswith("ai_task.") and int((e.get("attributes") or {}).get("supported_features") or 0) & 4]
+    with LOCK:
+        return {"wahl": wahl, "modell": ki_modell(), "lauf": KI_BILD["lauf"], "offen": [i for i, _ in KI_BILD["liste"]], "aktuell": KI_BILD["aktuell"], "fehler": KI_BILD["fehler"], "vorschlaege": {x["id"]: x["bild"] for x in docs("*", "bildvorschlag")}}
+
+
 # ---------- Yoga-Bilder ----------
 # Zeichnungen aus der Yoga API (https://github.com/alexcumplido/yoga-api). Jede Installation holt sie erst auf Wunsch selbst und behält sie bei sich.
 YOGA_API = os.environ.get("TB_YOGA_API", "https://res.cloudinary.com/dko1be2jy/image/upload/fl_sanitize").rstrip("/")
@@ -1904,13 +2057,15 @@ const body = () => new ReadableStream({{ start(c) {{ c.enqueue(new TextEncoder()
         m = re.fullmatch(r"bild/([0-9a-f]{20}\.(jpg|png|webp|gif))", path)
         if m:
             with LOCK:
-                ok = DB.execute("SELECT 1 FROM bild WHERE id=? AND person=?", (m[1], wer)).fetchone()
+                ok = DB.execute("SELECT 1 FROM bild WHERE id=? AND (person=? OR id IN (SELECT json_extract(data,'$.bild') FROM doc WHERE person='*' AND art IN ('uebungsbild','bildvorschlag')))", (m[1], wer)).fetchone()
             if ok and os.path.isfile(os.path.join(DATA, "bilder", m[1])):
                 return self.datei(os.path.join(DATA, "bilder", m[1]), BILD[m[2]])
         m = re.fullmatch(r"yoga/(yoga-[a-z0-9-]+\.bild)", path)
         if m and os.path.isfile(os.path.join(YOGA_ORT, m[1])):
             with open(os.path.join(YOGA_ORT, m[1]), "rb") as f:
                 return self.datei(f.name, "image/png" if f.read(6) == PNG else "image/jpeg")
+        if path == "api/ki-bilder":
+            return self.reply(ki_bilder(wer))
         if path == "api/yoga-bilder":
             return self.reply(yoga_bilder())
         if path == "api/stand":
@@ -1919,7 +2074,7 @@ const body = () => new ReadableStream({{ start(c) {{ c.enqueue(new TextEncoder()
             for t in trainings:  # die Gewichtsangabe lässt sich nachträglich ändern
                 if t.get("auswertung"):
                     t["auswertung"]["volumen"] = kg(t)
-            return self.reply({"version": VERSION, "person": name, "yoga": yoga_da(), "uebungen": [{**u, "hanteln": hanteln(u)} for u in docs(wer, "uebung")], "plaene": docs(wer, "plan"), "gerichte": sorted(docs(wer, "gericht"), key=lambda g: str(g.get("name")).lower()),
+            return self.reply({"version": VERSION, "person": name, "yoga": yoga_da(), "bilder": {x["id"]: x["bild"] for x in docs("*", "uebungsbild")}, "kibild": bool(ki_modell()), "uebungen": [{**u, "hanteln": hanteln(u)} for u in docs(wer, "uebung")], "plaene": docs(wer, "plan"), "gerichte": sorted(docs(wer, "gericht"), key=lambda g: str(g.get("name")).lower()),
                                "trainings": trainings,
                                "profil": profil(wer), "hfmax": hfmax, "ruhe": ruhe, "pulsapp": bool(doc(wer, "pulsapp", "pulsapp")), "puls": puls_live(wer)})
         if path == "api/gesundheit":
@@ -2036,6 +2191,10 @@ const body = () => new ReadableStream({{ start(c) {{ c.enqueue(new TextEncoder()
             return self.reply(yoga_bilder(b))
         if path == "api/ki-training":
             return self.reply(ki_training(wer, b))
+        if path == "api/ki-bilder":
+            return self.reply(ki_bilder(wer, b))
+        if path == "api/uebung-bild":
+            return self.reply(uebung_bild(wer, b))
         if path == "api/plan-lesen":
             return self.reply(plan_lesen(b))
         if path == "api/plan-zuordnen":

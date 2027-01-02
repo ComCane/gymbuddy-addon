@@ -42,6 +42,11 @@ Fotos und Beschreibungen wertet Claude aus, über den Schlüssel, der in WhatsTo
 ## Intervallfasten
 Im Menü unter „Profil“ bei „Intervallfasten“ einschaltbar, mit den Rhythmen 12:12, 14:10, 16:8 und 18:6, ausgelassenen Mahlzeiten und Fastentagen. Du wählst den Fastenbeginn in Viertelstunden, das Ende ergibt sich aus dem Rhythmus. Das Kalorienziel ändert sich dadurch nicht. Eintragen lässt sich auch in einer ausgelassenen Mahlzeit.
 
+## Eigene Bilder für Übungen
+Öffne eine Übung in der Datenbank und tippe auf „Bild einsetzen“ oder „Bild ersetzen“. Das Bild bleibt auf deinem Home Assistant und gilt für alle Personen dieser Installation. Im Stil der mitgelieferten Bilder verkauft Gym visual (https://gymvisual.com/) einzelne Illustrationen und GIF. Mit „Bild zurücksetzen“ gilt wieder das ursprüngliche.
+
+Fehlende Bilder kann auch eine KI zeichnen: Leg in Home Assistant bei „OpenRouter“ eine KI-Aufgabe mit einem Bildmodell an und wähle sie in GymBuddy im Menü unter „App und Home Assistant“ bei „KI-Bilder für Übungen“. Dorthin gehen nur Name, Gerät, Muskeln und Anleitung der Übung. Jedes Bild kostet Guthaben beim Anbieter und ist erst ein Vorschlag, den du übernimmst, neu erzeugst oder verwirfst. Die Originale bleiben zusätzlich in den Medien von Home Assistant unter „AI generated images“.
+
 ## Pläne aus Screenshots
 Unter „Training“ bei „Aus Screenshots“ wählst du bis zu zwölf Bilder von einem oder mehreren Plänen. Lange Bilder teilt GymBuddy selbst auf. Claude liest Übungen, Sätze, Wiederholungen, Gewichte und Pausen über WhatsToCook (ab Version 1.16.0) aus und ordnet sie der Übungsdatenbank zu. Danach siehst du zu jeder Übung den Text aus dem Bild und kannst sie austauschen oder weglassen. Fehlt eine in der Datenbank, legst du sie dort mit einem Tipp als eigene Übung an. Die Bilder gehen an Anthropic und verbrauchen etwas Guthaben, GymBuddy speichert sie nicht.
 
@@ -115,7 +120,7 @@ Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls,
 Von selbst fragt Home Assistant Schritte und Aktivität alle 15 Minuten ab, Schlaf und Körperwerte jede Stunde. Beim Öffnen und beim Zurückkehren stößt GymBuddy die Abfrage zusätzlich an, höchstens alle fünf Minuten, mit dem Knopf oben auf der Startseite und im Reiter „Schlaf“ auch zwischendurch. Neue Werte gibt es erst, wenn das Band sie an die App Google Health übertragen hat. Nach dem Tippen steht dort, von wann sie sind.
 
 ### Galaxy Ring und Galaxy Watch
-Der Weg ist Samsung Health, Health Connect, Home-Assistant-App, GymBuddy. Die Anleitung steht im Menü unter „App und Home Assistant“ bei „Verbindungen“. Danach ordnet jede Person dort ihr eigenes Handy zu. Es kommen Schlaf mit Phasen, Schritte und aktive Kalorien, etwa alle 15 Minuten. Ruhepuls und HRV gibt Samsung nicht an Health Connect weiter.
+Der Weg ist Samsung Health, Health Connect, Home-Assistant-App, GymBuddy. Die Anleitung steht im Menü unter „App und Home Assistant“ bei „Verbindungen“. Danach ordnet jede Person dort ihr eigenes Handy zu. Es kommen Schlaf mit Phasen, Schritte und Herzfrequenz, etwa alle 15 Minuten. Ruhepuls, HRV und die aktiven Kalorien des Tages gibt Samsung nicht an Health Connect weiter. Die Kalorien-Sensoren der Home-Assistant-App zeigen dann 0 oder Workouts plus einen geschätzten Grundumsatz. GymBuddy lässt sie weg.
 
 ## Schlaf
 Der äußere Ring zeigt Tief-, REM- und leichten Schlaf. Voll ist er bei der Wunschschlafdauer aus dem Menü. Der innere Ring ist der Schlafscore. Der Reiter „Schlaf“ zeigt jede Nacht mit Woche, Kalender und Aufschlüsselung. Im Menü unter „Darstellung“ lässt er sich ausblenden. Die Schlafkarte auf der Startseite führt trotzdem dorthin. Ebenfalls unter „Darstellung“ wählst du das Design (Standard, Scheibe, Nachtruhe, Waldlauf) und hell oder dunkel, beides je Gerät.

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.19.0
+- KI-Bilder für Übungen: Home Assistant erzeugt fehlende Bilder mit einem Bildmodell, zum Beispiel über OpenRouter. Du siehst jedes zuerst als Vorschlag. Im Menü unter „App und Home Assistant“
+- 40 weitere Spezialübungen mit Anleitung, noch ohne Bild, zum Beispiel Face Pull sitzend, liegend, im Untergriff und mit Band, Hip Thrust mit Kurzhantel, Band und einbeinig, B-Stance, Cyclist Squat, Lu Raise, Lat Prayer, Katana Extension und Holzhacker
+- Jede Übung der Datenbank kann ein eigenes Bild bekommen, auch ein bewegtes GIF. Es gilt für alle Personen
+- Galaxy Ring: Falsche Kalorien aus Health Connect werden nicht mehr angezeigt. Samsung gibt dort nur die Kalorien von Workouts weiter
+- Die Wachzeit in der Nacht wird jetzt mit übernommen
+
 ## 0.18.2
 - 25 weitere Übungen mit Anleitung und Zeichnung, zum Beispiel Beinstrecker einbeinig, vertikale Beinpresse, Hackenschmidt rückwärts, Ab Coaster, JM Press und Rumänisches Kreuzheben an der Multipresse, Box Squat, Z-Press, Larsen Press, Gorilla- und Meadows-Rudern, Dead Hang, Hollow Hold und Wandsitzen
 
