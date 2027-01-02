@@ -13,7 +13,7 @@ HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 HA_WEB = os.environ.get("TB_HA_WEB", "http://homeassistant:8123")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.19.0"
+VERSION = "0.20.0"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen", "supplement", "gericht"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -106,6 +106,7 @@ WERTE = {
     "zonenminuten": (r"active_zone_minutes|aktivzonen|zonenminuten", r"cardio|peak|fat|spitze|fett"),
     "aktivkalorien": (r"active_calories|aktive_kalorien|aktivkalorien|aktiv_verbrannt", None),
     "gesamtkalorien": (r"total_calories|insgesamt_verbrannt|gesamtkalorien", r"aufnahme|intake"),
+    "aktivzeit": (r"^samsung_aktivzeit$", None),
     "distanz": (r"distance|distanz|strecke", None),
     "spo2": (r"oxygen_saturation|sauerstoff|spo2", None),
     "atem": (r"respiratory_rate|atemfrequenz", None),
@@ -403,6 +404,40 @@ def koerper(z):
             "vergleich": {"neu": len(neu), "vor": len(vor), "von": vor[0]["tag"], "bis": vor[-1]["tag"], **{k: round(mittel(neu, f) - mittel(vor, f), 2) for k, f in werte.items()}} if vor else None}
 
 
+SAMSUNG_WERTE = {"aktivkalorien": 20000, "gesamtkalorien": 30000, "aktivzeit": 1440, "schritte": 200000, "distanz": 500}  # Wert und größter glaubhafter Tageswert
+
+
+def samsung_heute(person):
+    """Tageswerte, die GymBuddy Puls aus Samsung Health schickt. Sie gehen vor, weil Samsung sie an Health Connect nur unvollständig weitergibt."""
+    d = doc(person, "samsung", "samsung")
+    if not d or d["tag"] != datetime.date.today().isoformat():
+        return {}
+    zeit = datetime.datetime.fromtimestamp(d["zeit"], datetime.timezone.utc).isoformat()
+    return {k: {"zahl": n, "sensor": "samsung." + k, "zeit": zeit} for k, n in d["werte"].items()}
+
+
+def samsung_annehmen(person, tage, t):
+    heute = datetime.date.today()
+    neu = {}
+    for tag, w in (tage.items() if isinstance(tage, dict) else ()):
+        try:
+            d = datetime.date.fromisoformat(tag)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(w, dict) or not heute - datetime.timedelta(days=40) <= d <= heute:
+            continue
+        neu[d.isoformat()] = {k: round(float(w[k]), 2) for k, mehr in SAMSUNG_WERTE.items() if isinstance(w.get(k), (int, float)) and 0 <= w[k] <= mehr}
+    if not any(neu.values()):
+        return
+    with LOCK, DB:
+        for tag, w in neu.items():
+            for k, n in w.items():
+                DB.execute("INSERT OR REPLACE INTO tageswert VALUES(?,?,?,?)", (person, tag, k, n))
+        letzter = max(neu)
+        DB.execute("INSERT OR REPLACE INTO doc VALUES(?,?,?,?,?)", (person, "samsung", "samsung", json.dumps({"id": "samsung", "tag": letzter, "zeit": t, "werte": neu[letzter]}), t))
+    _ringe.pop(person, None)
+
+
 def gesundheit(person):
     try:
         google, states = sensoren()
@@ -412,6 +447,8 @@ def gesundheit(person):
     except Fail as e:
         return {"fehler": str(e), "werte": {}, "google": False, "kandidaten": {}, "trend": {}}
     werte, heute = {}, datetime.date.today().isoformat()
+    sam = samsung_heute(person)
+    werte.update(sam)
     with LOCK, DB:
         for key, e in z.items():
             if key in ZEITPUNKTE:
@@ -421,7 +458,7 @@ def gesundheit(person):
             n = zahl(e, key)
             if n is not None and key == "gewicht" and geteilt(e) and not mein_gewicht(n, gewicht_bezug()[1]):
                 e, n = gewicht_bezug()  # gerade stand jemand anderes auf der Waage
-            if n is None:
+            if n is None or key in sam:
                 continue
             werte[key] = {"zahl": n, "sensor": e["entity_id"], "zeit": e.get("last_updated")}
             if key not in KEIN_VERLAUF and not (waage_da and key in KOERPER):
@@ -575,7 +612,7 @@ def langzeit(person, key):
 
 
 # ---------- Ringe und Ernährung ----------
-RINGE = {"aktivkalorien", "gesamtkalorien", "zonenminuten", "schritte", "distanz", "schlaf"}
+RINGE = {"aktivkalorien", "gesamtkalorien", "zonenminuten", "aktivzeit", "schritte", "distanz", "schlaf"}
 _ringe = {}
 
 
@@ -593,6 +630,8 @@ def ringe(person, tage):
             keys = RINGE & set(zuordnung(person))
         except Fail:
             keys = set()
+        if doc(person, "samsung", "samsung"):
+            keys |= set(SAMSUNG_WERTE)
         alt = _ringe[person] = (time.time(), {k: langzeit(person, k)["werte"] for k in keys})
     out = {k: {t: n for t, n in v if t >= ab} for k, v in alt[1].items()}
     with LOCK:  # die letzten Tage frisch aus der eigenen Aufzeichnung
@@ -1789,20 +1828,23 @@ PULS_EREIGNIS = "gymbuddy_puls"
 PULS_LIVE, PULS_STROM, PULS_WACH, PULS_LOCK = {}, {"an": False}, threading.Event(), threading.Lock()
 
 
+def puls_automation(kanal, hook, name):
+    return {"alias": "GymBuddy: Puls vom Handy" + (f" ({name})" if name else ""),
+            "description": "Von GymBuddy angelegt. Nimmt den Puls und die Tageswerte aus der Handy-App an und gibt sie an GymBuddy weiter. Entfernen geht in GymBuddy unter „Puls-App und Samsung Health“.",
+            "triggers": [{"trigger": "webhook", "webhook_id": hook, "allowed_methods": ["POST"], "local_only": False}], "conditions": [],
+            "actions": [{"event": PULS_EREIGNIS, "event_data": {"kanal": kanal, "bpm": "{{ (trigger.json | default({}, true)).get('bpm') }}", "samsung": "{{ (trigger.json | default({}, true)).get('samsung') }}"}}],
+            "mode": "queued", "max": 10, "max_exceeded": "silent", "trace": {"stored_traces": 1}}
+
+
 def puls_app(person, an=None):
     with PULS_LOCK:
         d = doc(person, "pulsapp", "pulsapp")
-        if an and not d:
-            kanal, hook = secrets.token_hex(8), "gymbuddy_" + secrets.token_urlsafe(32)
+        if an and (not d or d.get("fassung") != 2):  # Fassung 2 reicht auch die Tageswerte aus Samsung Health durch. Adresse und Kanal bleiben gleich.
+            d = d or {"kanal": secrets.token_hex(8), "hook": "gymbuddy_" + secrets.token_urlsafe(32)}
+            d.update(automation="gymbuddy_puls_" + d["kanal"], fassung=2)
             with LOCK:
                 name = (DB.execute("SELECT name FROM person WHERE id=?", (person,)).fetchone() or [None])[0]
-            d = {"kanal": kanal, "hook": hook, "automation": "gymbuddy_puls_" + kanal}
-            ha("/config/automation/config/" + d["automation"], {
-                "alias": "GymBuddy: Puls vom Handy" + (f" ({name})" if name else ""),
-                "description": "Von GymBuddy angelegt. Nimmt den Puls aus der Handy-App an und gibt ihn an GymBuddy weiter. Entfernen geht in GymBuddy unter „Puls aus einer Handy-App“.",
-                "triggers": [{"trigger": "webhook", "webhook_id": hook, "allowed_methods": ["POST"], "local_only": False}], "conditions": [],
-                "actions": [{"event": PULS_EREIGNIS, "event_data": {"kanal": kanal, "bpm": "{{ (trigger.json | default({}, true)).get('bpm') }}"}}],
-                "mode": "queued", "max": 10, "max_exceeded": "silent", "trace": {"stored_traces": 1}})
+            ha("/config/automation/config/" + d["automation"], puls_automation(d["kanal"], d["hook"], name))
             with LOCK, DB:
                 DB.execute("INSERT OR REPLACE INTO doc VALUES(?,?,?,?,?)", (person, "pulsapp", "pulsapp", json.dumps(d), time.time()))
             PULS_WACH.set()
@@ -1810,9 +1852,12 @@ def puls_app(person, an=None):
             if any((e.get("attributes") or {}).get("id") == d["automation"] for e in ha("/states") if e["entity_id"].startswith("automation.")):
                 ha("/config/automation/config/" + d["automation"], methode="DELETE")
             loesche(person, "pulsapp", "pulsapp")
+            loesche(person, "samsung", "samsung")
+            _ringe.pop(person, None)
             PULS_LIVE.pop(person, None)
             d = None
-    return {"an": bool(d), "pfad": "/api/webhook/" + d["hook"] if d else None, "strom": PULS_STROM["an"], **puls_live(person)}
+    s = doc(person, "samsung", "samsung")
+    return {"an": bool(d), "pfad": "/api/webhook/" + d["hook"] if d else None, "strom": PULS_STROM["an"], "samsung": {"zeit": s["zeit"], "tag": s["tag"], "werte": s["werte"]} if s else None, **puls_live(person)}
 
 
 def puls_live(person):
@@ -1820,9 +1865,11 @@ def puls_live(person):
     return {"bpm": w["bpm"], "alter": max(0, round(time.time() - w["t"], 1))} if w else {"bpm": None, "alter": None}
 
 
-def puls_annehmen(kanal, bpm, t):
+def puls_annehmen(kanal, bpm, t, samsung=None):
     with LOCK:
         person = next((w for w, d in DB.execute("SELECT person,data FROM doc WHERE art='pulsapp'") if json.loads(d)["kanal"] == kanal), None)
+    if person is not None and isinstance(samsung, dict):
+        samsung_annehmen(person, samsung.get("tage"), t)
     try:
         bpm = int(float(bpm))
     except (TypeError, ValueError, OverflowError):
@@ -1858,7 +1905,7 @@ def puls_hoeren():
                     try:
                         e = json.loads(zeile[6:])
                         if e.get("event_type") == PULS_EREIGNIS:
-                            puls_annehmen(e["data"].get("kanal"), e["data"].get("bpm"), datetime.datetime.fromisoformat(e["time_fired"]).timestamp())
+                            puls_annehmen(e["data"].get("kanal"), e["data"].get("bpm"), datetime.datetime.fromisoformat(e["time_fired"]).timestamp(), e["data"].get("samsung"))
                     except (ValueError, KeyError, TypeError, AttributeError, sqlite3.Error) as x:
                         print("Puls vom Handy nicht lesbar:", type(x).__name__, flush=True)
         except (OSError, http.client.HTTPException) as e:

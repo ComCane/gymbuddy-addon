@@ -94,7 +94,7 @@ Chrome hält die Seite an, sobald eine andere App vorn ist. Eine Puls-App läuft
 ### GymBuddy Puls
 Die eigene App für Android ab Version 12 liegt im Ordner `puls-app` dieses Repositorys und wird dort automatisch gebaut. Sie startet und stoppt mit dem Training, misst also nur bei Bedarf.
 
-1. App installieren und im Menü von GymBuddy unter „App und Home Assistant“ bei „Puls aus einer Handy-App“ auf „Einrichten“ tippen, falls noch nicht geschehen.
+1. App installieren und im Menü von GymBuddy unter „App und Home Assistant“ bei „Puls-App und Samsung Health“ auf „Einrichten“ tippen, falls noch nicht geschehen.
 2. Auf dem Handy dort „Mit GymBuddy Puls verbinden“ antippen, in der App bestätigen und das Band auswählen.
 3. Von Hand geht es über die Kachel in den Schnelleinstellungen, das Widget oder „Stopp“ in der Benachrichtigung.
 
@@ -105,7 +105,7 @@ Home Assistant kann die Messung über die Companion-App steuern: Nachricht `comm
 ### Andere Puls-App
 Zum Beispiel „Heart Rate Monitor“ von XiaochangXu aus F-Droid.
 
-1. Im Menü unter „App und Home Assistant“ bei „Puls aus einer Handy-App“ auf „Einrichten“ tippen. GymBuddy legt dafür eine Automation mit geheimer Adresse in Home Assistant an.
+1. Im Menü unter „App und Home Assistant“ bei „Puls-App und Samsung Health“ auf „Einrichten“ tippen. GymBuddy legt dafür eine Automation mit geheimer Adresse in Home Assistant an.
 2. Die Adresse kopieren und in der Puls-App als Webhook eintragen. Der Text an GymBuddy ist `{"bpm": "{bpm}"}`, das ist bei dieser App schon voreingestellt.
 3. Vor dem Training das Band in der Puls-App verbinden statt in GymBuddy, danach wieder trennen.
 
@@ -121,6 +121,8 @@ Von selbst fragt Home Assistant Schritte und Aktivität alle 15 Minuten ab, Schl
 
 ### Galaxy Ring und Galaxy Watch
 Der Weg ist Samsung Health, Health Connect, Home-Assistant-App, GymBuddy. Die Anleitung steht im Menü unter „App und Home Assistant“ bei „Verbindungen“. Danach ordnet jede Person dort ihr eigenes Handy zu. Es kommen Schlaf mit Phasen, Schritte und Herzfrequenz, etwa alle 15 Minuten. Ruhepuls, HRV und die aktiven Kalorien des Tages gibt Samsung nicht an Health Connect weiter. Die Kalorien-Sensoren der Home-Assistant-App zeigen dann 0 oder Workouts plus einen geschätzten Grundumsatz. GymBuddy lässt sie weg.
+
+Aktive Kalorien, aktive Zeit, Schritte und Strecke kann die App **GymBuddy Puls** ab Version 1.1 direkt aus Samsung Health lesen und etwa alle halbe Stunde an GymBuddy schicken, auch ohne Band. Diese Werte gehen dann vor. Verbunden wird auf dem jeweiligen Handy im Menü unter „App und Home Assistant“ bei „Puls-App und Samsung Health“. Nötig sind Samsung Health ab 6.30.2 und dort der Entwicklermodus („Developer Mode for Data Read“), denn ohne Partnerfreigabe gibt Samsung die Daten nur so frei. Samsung sieht ihn zum Testen vor. Das SDK von Samsung darf nicht weitergegeben werden, deshalb fehlt dieser Teil im automatischen Bau. Wie er dazukommt, steht in `puls-app/samsung/LIES.md`.
 
 ## Schlaf
 Der äußere Ring zeigt Tief-, REM- und leichten Schlaf. Voll ist er bei der Wunschschlafdauer aus dem Menü. Der innere Ring ist der Schlafscore. Der Reiter „Schlaf“ zeigt jede Nacht mit Woche, Kalender und Aufschlüsselung. Im Menü unter „Darstellung“ lässt er sich ausblenden. Die Schlafkarte auf der Startseite führt trotzdem dorthin. Ebenfalls unter „Darstellung“ wählst du das Design (Standard, Scheibe, Nachtruhe, Waldlauf) und hell oder dunkel, beides je Gerät.

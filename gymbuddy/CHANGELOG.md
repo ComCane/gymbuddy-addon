@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.20.0
+- Samsung Health: Die Handy-App GymBuddy Puls 1.1 kann aktive Kalorien, aktive Zeit, Gesamtverbrauch, Schritte und Strecke aus Samsung Health holen, zum Beispiel vom Galaxy Ring. Ein Band ist dafür nicht nötig. Verbinden im Menü unter „App und Home Assistant“ bei „Puls-App und Samsung Health“
+- Neuer Ring „Aktive Zeit“, auf Wunsch statt der Aktivzonenminuten
+
 ## 0.19.0
 - KI-Bilder für Übungen: Home Assistant erzeugt fehlende Bilder mit einem Bildmodell, zum Beispiel über OpenRouter. Du siehst jedes zuerst als Vorschlag. Im Menü unter „App und Home Assistant“
 - 40 weitere Spezialübungen mit Anleitung, noch ohne Bild, zum Beispiel Face Pull sitzend, liegend, im Untergriff und mit Band, Hip Thrust mit Kurzhantel, Band und einbeinig, B-Stance, Cyclist Squat, Lu Raise, Lat Prayer, Katana Extension und Holzhacker
