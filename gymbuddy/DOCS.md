@@ -33,7 +33,9 @@ Die englischen Anleitungen des Datensatzes übersetzt Claude beim ersten Öffnen
 Der Bedarf lässt sich nach Mifflin-St Jeor, Harris-Benedict, Katch-McArdle, Cunningham, mit dem Grundumsatz der Waage oder aus dem gemessenen Gesamtverbrauch des Bands berechnen. Das Ziel sinkt nie unter den Grundumsatz, außer du gibst feste Kalorien ein. Ist die App WhatsToCook (ab 1.15.0) installiert, liest GymBuddy dort Wochenplan und Nährwerte und fragt nach, ob du das Geplante gegessen hast. GymBuddy ändert in WhatsToCook nichts.
 
 ## Barcode und Foto
-Das Plus an einer Mahlzeit öffnet vier Symbole: Barcode, Foto oder Text, Kochbuch (deine Rezepte aus WhatsToCook) und Favoriten. Darunter steht, was du zuletzt gegessen hast. Der Stern an einem Eintrag macht ihn zum Favoriten. Der Scanner fragt nur mit dem Strichcode bei Open Food Facts (https://world.openfoodfacts.org, Datenbank unter ODbL) nach und merkt sich gefundene Produkte 30 Tage. Selbst eingetragene Produkte gelten für alle Personen in GymBuddy und gehen vor. Die Kamera läuft nur über die https-Adresse.
+Das Plus an einer Mahlzeit öffnet vier Symbole: Barcode, Foto oder Text, Gerichte (deine eigenen und die Rezepte aus WhatsToCook) und Favoriten. Darunter steht, was du zuletzt gegessen hast. Der Stern an einem Eintrag macht ihn zum Favoriten. Der Scanner fragt nur mit dem Strichcode bei Open Food Facts (https://world.openfoodfacts.org, Datenbank unter ODbL) nach und merkt sich gefundene Produkte 30 Tage. Selbst eingetragene Produkte gelten für alle Personen in GymBuddy und gehen vor. Die Kamera läuft nur über die https-Adresse.
+
+Aus jeder Schätzung kann ein eigenes Gericht werden: Mengen ändern, Zutaten beschreiben, scannen oder selbst eingeben, Portionen festlegen und „Als Gericht speichern“ einschalten. Mit „Favorit“ steht es auch unter dem Stern. „Zutaten anpassen“ ändert einen Eintrag nachträglich, auf Wunsch samt Gericht. Ein Gericht ganz ohne Eintrag legst du unter „Gerichte“ mit „Neues Gericht“ an.
 
 Fotos und Beschreibungen wertet Claude aus, über den Schlüssel, der in WhatsToCook hinterlegt ist. Sie gehen dafür an Anthropic und verbrauchen Guthaben dieses Schlüssels. GymBuddy speichert Fotos nicht. Die Werte sind Schätzungen. Barcodes liest, wo der Browser es nicht selbst kann, die Bibliothek ZXing (Apache-Lizenz 2.0).
 
@@ -77,6 +79,15 @@ Das Band sendet den Puls wie ein Brustgurt über Bluetooth. Die App liest ihn di
 Während des Trainings muss die Seite offen und der Bildschirm an bleiben. Dafür sorgt die App. Bricht die Verbindung ab, verbindet sie sich neu. Lücken in den Pulsdaten werden nicht aufgefüllt.
 
 Verbindet sich das Band nicht: „Herzfrequenz teilen“ aus- und wieder einschalten, andere Puls-Apps schließen und das Band neu auswählen. Es sendet nur an ein Gerät gleichzeitig.
+
+## Puls aus einer Handy-App
+Chrome hält die Seite an, sobald eine andere App vorn ist. Eine Puls-App läuft dagegen im Hintergrund weiter. Kann sie ihre Werte an einen Webhook senden, nimmt GymBuddy sie an, zum Beispiel „Heart Rate Monitor“ von XiaochangXu aus F-Droid.
+
+1. Im Menü unter „App und Home Assistant“ bei „Puls aus einer Handy-App“ auf „Einrichten“ tippen. GymBuddy legt dafür eine Automation mit geheimer Adresse in Home Assistant an.
+2. Die Adresse kopieren und in der Puls-App als Webhook eintragen. Der Text an GymBuddy ist `{"bpm": "{bpm}"}`, das ist bei dieser App schon voreingestellt.
+3. Vor dem Training das Band in der Puls-App verbinden statt in GymBuddy, danach wieder trennen.
+
+Der Puls landet beim laufenden Training, auch wenn GymBuddy nicht offen ist. Er kommt etwa alle 5 Sekunden. Ohne Internet am Handy fehlen die Werte aus dieser Zeit. Home Assistant muss unterwegs erreichbar sein, zum Beispiel über Nabu Casa. Mit „Puls-App entfernen“ löscht GymBuddy die Automation wieder.
 
 ## Live-Puls mit Whoop 4
 Geht auf demselben Weg, sobald das Band seine Herzfrequenz über Bluetooth sendet („Broadcast Heart Rate“).

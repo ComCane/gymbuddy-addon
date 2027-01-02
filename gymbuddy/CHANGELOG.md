@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.16.0
+- Puls auch bei YouTube und gesperrtem Handy: Eine Puls-App auf dem Handy schickt ihn über einen Webhook in Home Assistant an GymBuddy. Einrichten im Menü unter „App und Home Assistant“ bei „Puls aus einer Handy-App“
+- Cardio zeigt und speichert darüber jetzt auch den Puls
+- Eigene Gerichte: Aus einem Foto, einer Beschreibung oder einem Eintrag wird ein Gericht. Mengen lassen sich ändern, Zutaten per Text, Barcode oder von Hand ergänzen, und es kann mehrere Portionen ergeben
+- Gerichte lassen sich als Favorit speichern. Alle stehen beim Eintragen unter „Gerichte“ zusammen mit dem Kochbuch
+- Bereits eingetragene Mahlzeiten: Mit „Zutaten anpassen“ änderst du sie nachträglich
+
 ## 0.15.1
 - Supplements: ein Schalter für alle und einer je Präparat. Ausgeschaltete erinnern nicht mehr und lassen sich nicht mehr abhaken, die Einträge bleiben erhalten
 - Ist für eine Uhrzeit alles ausgeschaltet, endet auch eine Erinnerung, die gerade läuft. Das zählt nicht als genommen

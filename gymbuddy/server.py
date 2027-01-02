@@ -3,7 +3,7 @@
 Alles Persönliche ist nach der in Home Assistant angemeldeten Person getrennt.
 """
 import base64, datetime, gzip, hashlib, html, json, math, os, re, secrets, sqlite3, statistics, threading, time
-import urllib.error, urllib.parse, urllib.request
+import http.client, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -12,9 +12,9 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.15.1"
+VERSION = "0.16.0"
 MAX_BODY = 6_000_000
-ARTEN = {"plan", "uebung", "training", "profil", "essen", "supplement"}
+ARTEN = {"plan", "uebung", "training", "profil", "essen", "supplement", "gericht"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
 OFF = os.environ.get("TB_OFF", "https://world.openfoodfacts.org")
 KOCHBUCH = os.environ.get("TB_KOCHBUCH", "http://e2b79a01-kochbuch:8099")
@@ -628,7 +628,7 @@ def essen(person, tag):
     zuletzt = {}
     for e in reversed(gegessen(person, (datetime.date.today() - datetime.timedelta(days=90)).isoformat())):
         if not e.get("nein") and e.get("name") and len(zuletzt) < 30:
-            zuletzt.setdefault(e["name"], {x: e.get(x) for x in ("name", "kcal", "eiweiss", "kh", "fett", "rezept", "mahlzeit", "einheit", "code", "portion", "packung", "portionen")})
+            zuletzt.setdefault(e["name"], {x: e.get(x) for x in ("name", "kcal", "eiweiss", "kh", "fett", "rezept", "mahlzeit", "einheit", "code", "portion", "packung", "portionen", "teile", "ergibt")})
     return {"tag": tag, "essen": [e for e in da if not e.get("nein")], "zuletzt": list(zuletzt.values()), "kochbuch": k is not None, "claude": bool((k or {}).get("claude")),
             "geplant": [p for p in (k or {}).get("plan", []) if p.get("tag") == tag and p["id"] not in fertig], "abgelehnt": sum(1 for e in da if e.get("nein"))}
 
@@ -1470,6 +1470,93 @@ def auswerten(t, werte, hfmax, ruhe, weiblich=False):
     return out
 
 
+# ---------- Puls von einer Handy-App ----------
+# Im Browser endet die Bluetooth-Verbindung, sobald eine andere App vorn ist. Eine Puls-App läuft weiter und schickt ihre Werte
+# an einen Webhook in Home Assistant. Die Automation dahinter macht daraus ein Ereignis, das GymBuddy mithört.
+PULS_EREIGNIS = "gymbuddy_puls"
+PULS_LIVE, PULS_STROM, PULS_WACH, PULS_LOCK = {}, {"an": False}, threading.Event(), threading.Lock()
+
+
+def puls_app(person, an=None):
+    with PULS_LOCK:
+        d = doc(person, "pulsapp", "pulsapp")
+        if an and not d:
+            kanal, hook = secrets.token_hex(8), "gymbuddy_" + secrets.token_urlsafe(32)
+            with LOCK:
+                name = (DB.execute("SELECT name FROM person WHERE id=?", (person,)).fetchone() or [None])[0]
+            d = {"kanal": kanal, "hook": hook, "automation": "gymbuddy_puls_" + kanal}
+            ha("/config/automation/config/" + d["automation"], {
+                "alias": "GymBuddy: Puls vom Handy" + (f" ({name})" if name else ""),
+                "description": "Von GymBuddy angelegt. Nimmt den Puls aus der Handy-App an und gibt ihn an GymBuddy weiter. Entfernen geht in GymBuddy unter „Puls aus einer Handy-App“.",
+                "triggers": [{"trigger": "webhook", "webhook_id": hook, "allowed_methods": ["POST"], "local_only": False}], "conditions": [],
+                "actions": [{"event": PULS_EREIGNIS, "event_data": {"kanal": kanal, "bpm": "{{ (trigger.json | default({}, true)).get('bpm') }}"}}],
+                "mode": "queued", "max": 10, "max_exceeded": "silent", "trace": {"stored_traces": 1}})
+            with LOCK, DB:
+                DB.execute("INSERT OR REPLACE INTO doc VALUES(?,?,?,?,?)", (person, "pulsapp", "pulsapp", json.dumps(d), time.time()))
+            PULS_WACH.set()
+        elif an is False and d:
+            if any((e.get("attributes") or {}).get("id") == d["automation"] for e in ha("/states") if e["entity_id"].startswith("automation.")):
+                ha("/config/automation/config/" + d["automation"], methode="DELETE")
+            loesche(person, "pulsapp", "pulsapp")
+            PULS_LIVE.pop(person, None)
+            d = None
+    return {"an": bool(d), "pfad": "/api/webhook/" + d["hook"] if d else None, "strom": PULS_STROM["an"], **puls_live(person)}
+
+
+def puls_live(person):
+    w = PULS_LIVE.get(person)
+    return {"bpm": w["bpm"], "alter": max(0, round(time.time() - w["t"], 1))} if w else {"bpm": None, "alter": None}
+
+
+def puls_annehmen(kanal, bpm, t):
+    with LOCK:
+        person = next((w for w, d in DB.execute("SELECT person,data FROM doc WHERE art='pulsapp'") if json.loads(d)["kanal"] == kanal), None)
+    try:
+        bpm = int(float(bpm))
+    except (TypeError, ValueError, OverflowError):
+        return
+    if person is None or not 25 <= bpm <= 250:
+        return
+    PULS_LIVE[person] = {"t": t, "bpm": bpm}
+    with LOCK, DB:
+        offen = [json.loads(d) for d, in DB.execute("SELECT data FROM doc WHERE person=? AND art='training' AND json_extract(data,'$.ende') IS NULL", (person,))]
+        offen = [x for x in offen if t - 43200 < (x.get("start") or 0) <= t]
+        if offen:
+            DB.execute("INSERT OR REPLACE INTO puls VALUES(?,?,?,?)", (person, max(offen, key=lambda x: x["start"])["id"], int(t), bpm))
+
+
+def puls_hoeren():
+    """Hört die Ereignisse von Home Assistant mit, solange jemand eine Puls-App eingerichtet hat."""
+    pech = 0
+    while True:
+        with LOCK:
+            da = DB.execute("SELECT 1 FROM doc WHERE art='pulsapp' LIMIT 1").fetchone()
+        if not da:
+            PULS_WACH.wait(3600)
+            PULS_WACH.clear()
+            continue
+        try:
+            q = urllib.request.Request(HA_API + "/stream?restrict=" + PULS_EREIGNIS, headers={"Authorization": "Bearer " + os.environ.get("SUPERVISOR_TOKEN", "")})
+            with urllib.request.urlopen(q, timeout=90) as a:  # alle 50 Sekunden kommt ein Lebenszeichen
+                PULS_STROM["an"] = True
+                for zeile in a:
+                    pech = 0
+                    if not zeile.startswith(b"data: {"):
+                        continue
+                    try:
+                        e = json.loads(zeile[6:])
+                        if e.get("event_type") == PULS_EREIGNIS:
+                            puls_annehmen(e["data"].get("kanal"), e["data"].get("bpm"), datetime.datetime.fromisoformat(e["time_fired"]).timestamp())
+                    except (ValueError, KeyError, TypeError, AttributeError, sqlite3.Error) as x:
+                        print("Puls vom Handy nicht lesbar:", type(x).__name__, flush=True)
+        except (OSError, http.client.HTTPException) as e:
+            if not pech:
+                print("Puls vom Handy: Verbindung zu Home Assistant unterbrochen,", e, flush=True)
+        PULS_STROM["an"] = False
+        pech += 1
+        time.sleep(min(60, 3 * pech))
+
+
 def abschliessen(person, key):
     t = doc(person, "training", key)
     if not t:
@@ -1671,9 +1758,9 @@ const body = () => new ReadableStream({{ start(c) {{ c.enqueue(new TextEncoder()
             for t in trainings:  # die Gewichtsangabe lässt sich nachträglich ändern
                 if t.get("auswertung"):
                     t["auswertung"]["volumen"] = kg(t)
-            return self.reply({"version": VERSION, "person": name, "yoga": yoga_da(), "uebungen": [{**u, "hanteln": hanteln(u)} for u in docs(wer, "uebung")], "plaene": docs(wer, "plan"),
+            return self.reply({"version": VERSION, "person": name, "yoga": yoga_da(), "uebungen": [{**u, "hanteln": hanteln(u)} for u in docs(wer, "uebung")], "plaene": docs(wer, "plan"), "gerichte": sorted(docs(wer, "gericht"), key=lambda g: str(g.get("name")).lower()),
                                "trainings": trainings,
-                               "profil": profil(wer), "hfmax": hfmax, "ruhe": ruhe})
+                               "profil": profil(wer), "hfmax": hfmax, "ruhe": ruhe, "pulsapp": bool(doc(wer, "pulsapp", "pulsapp"))})
         if path == "api/gesundheit":
             return self.reply(gesundheit(wer))
         if path == "api/sensoren":
@@ -1718,6 +1805,10 @@ const body = () => new ReadableStream({{ start(c) {{ c.enqueue(new TextEncoder()
         if path == "api/puls":
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             return self.reply({"werte": puls(wer, q.get("training", [""])[0])})
+        if path == "api/puls-live":
+            return self.reply(puls_live(wer))
+        if path == "api/puls-app":
+            return self.reply(puls_app(wer))
         if path == "api/sicherung":
             alles = {"schema": 1, "art": "gymbuddy-sicherung", **{a: docs(wer, a) for a in sorted(ARTEN)}}
             alles["naechte"] = naechte(wer, 3700)
@@ -1784,6 +1875,8 @@ const body = () => new ReadableStream({{ start(c) {{ c.enqueue(new TextEncoder()
             return self.reply(yoga_bilder(b))
         if path == "api/ki-training":
             return self.reply(ki_training(wer, b))
+        if path == "api/puls-app":
+            return self.reply(puls_app(wer, bool(b.get("an"))))
         if path == "api/aktualisieren":
             return self.reply(aktualisieren(wer, bool(b.get("knopf"))))
         if path == "api/einnahme":
@@ -1805,5 +1898,6 @@ const body = () => new ReadableStream({{ start(c) {{ c.enqueue(new TextEncoder()
 if __name__ == "__main__":
     threading.Thread(target=hintergrund, daemon=True).start()
     threading.Thread(target=supp_hintergrund, daemon=True).start()
+    threading.Thread(target=puls_hoeren, daemon=True).start()
     print("GymBuddy", VERSION, "läuft. Zeitzone:", time.strftime("%Z %z"))
     ThreadingHTTPServer(("0.0.0.0", 8099), Handler).serve_forever()
