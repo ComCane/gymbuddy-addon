@@ -1,0 +1,40 @@
+yes: standard output: Broken pipe
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1647 ms
+ok      ohne Einrichtung startet nichts
+ok      Einrichten fragt nach
+ok      fremde Adresse abgelehnt
+ok      Link startet
+ok      App bleibt im Hintergrund
+ok      Puls kommt an
+ok      Form stimmt
+ok      sendet bei gesperrtem Bildschirm
+Warning: Activity not started, its current task has been brought to the front
+ok      Link stoppt
+ok      danach kein Puls mehr
+ok      Benachrichtigung weg
+ok      Widget-Link startet
+ok      Widget-Link stoppt
+ok      Home Assistant startet
+ok      Home Assistant stoppt
+ok      Kachel startet
+ok      Kachel stoppt
+ok      echte Suche läuft
+ok      und endet
+Night mode: yes
+Night mode: no
+ok      ohne SDK keine Samsung-Karte
+ok      ohne SDK Hinweis
+ok      fragt vor dem Verbinden
+ok      ein Monat Tageswerte kommt an
+ok      zeigt die Werte
+Running job [FORCED]
+ok      sendet im Hintergrund
+ok      danach nur drei Tage
+ok      kein Absturz
+ALLES-OK
