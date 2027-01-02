@@ -11,6 +11,9 @@ import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.UUID;
 
 /** Gemeinsames: Einstellungen, Start und Stopp. */
@@ -40,6 +43,26 @@ final class Puls {
         Uri u = Uri.parse(adresse);
         boolean https = "https".equals(u.getScheme()) || testfassung(c) && "http".equals(u.getScheme());
         return https && u.getHost() != null && u.getUserInfo() == null && u.getPath() != null && u.getPath().startsWith("/api/webhook/") && u.getPath().length() > 14;
+    }
+
+    /** Sendet JSON an den Webhook, blockiert. */
+    static boolean schicken(String ziel, String json) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(ziel).openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestMethod("POST");
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setDoOutput(true);
+            try (OutputStream o = c.getOutputStream()) { o.write(json.getBytes("UTF-8")); }
+            return c.getResponseCode() / 100 == 2;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (c != null) c.disconnect();
+        }
     }
 
     static boolean darfBluetooth(Context c) {

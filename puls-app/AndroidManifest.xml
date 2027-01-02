@@ -7,8 +7,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
+    <queries>
+        <package android:name="com.sec.android.app.shealth" />
+    </queries>
 
     <application android:label="@string/app" android:icon="@mipmap/symbol" android:theme="@style/App" android:allowBackup="false" android:usesCleartextTraffic="true" android:supportsRtl="true">
         <activity android:name=".HauptSeite" android:exported="true" android:launchMode="singleTask">
@@ -36,6 +41,8 @@
             </intent-filter>
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
         </service>
+        <!-- Tageswerte aus Samsung Health, etwa alle halbe Stunde -->
+        <service android:name=".Abgleich" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Für Home Assistant (command_broadcast_intent) und Automations-Apps -->
         <receiver android:name=".Empfaenger" android:exported="true">
             <intent-filter>

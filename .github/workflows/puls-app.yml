@@ -34,7 +34,7 @@ jobs:
       - name: Ergebnis ablegen
         if: always()
         run: |
-          cp puls-app/raus/{puls.apk,apksigner.jar,*.png,puls.log} /tmp/erg/ 2>/dev/null || true
+          cp -r puls-app/raus/{puls.apk,apksigner.jar,d8.jar,frei.zip,frei,*.png,puls.log} /tmp/erg/ 2>/dev/null || true
           echo "$GITHUB_SHA ${{ job.status }}" > /tmp/erg/stand.txt
           cd /tmp/erg && git init -q -b puls-bau && git add -A
           git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm "Bau ${GITHUB_SHA:0:7}: ${{ job.status }}"

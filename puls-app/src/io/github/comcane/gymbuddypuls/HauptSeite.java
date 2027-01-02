@@ -23,6 +23,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -37,9 +38,11 @@ import java.util.List;
 
 @SuppressLint("MissingPermission")
 public class HauptSeite extends Activity {
-    private TextView puls, status, band, ziel;
-    private Button los, wahl, kachel, akku;
+    private TextView puls, status, band, ziel, samsung;
+    private Button los, wahl, kachel, akku, sHolen, sAkku, sAus;
     private View extra;
+    private Quelle quelle;
+    private boolean holt;
     private final Runnable neu = () -> runOnUiThread(this::malen);
 
     @Override protected void onCreate(Bundle b) {
@@ -48,6 +51,20 @@ public class HauptSeite extends Activity {
         s.setOrientation(LinearLayout.VERTICAL);
         s.setPadding(dp(16), dp(16), dp(16), dp(24));
         s.addView(text("GymBuddy Puls", 26, R.color.text, true));
+
+        quelle = Quelle.finde(this);
+        samsung = text("", 16, R.color.leise, false);
+        sHolen = knopf("", true, v -> { if (Abgleich.an(this)) holen(); else samsungAn(); });
+        sAkku = knopf("Im Hintergrund erlauben", false, v -> akkuFrei());
+        sAus = knopf("Trennen", false, v -> {
+            Puls.daten(this).edit().putBoolean("samsung", false).remove("samsungzeit").remove("samsungtext").remove("samsungfehler").apply();
+            Abgleich.planen(this);
+            malen();
+        });
+        View sKarte = karte(text("Samsung Health", 18, R.color.text, true), samsung, sHolen, sAkku, sAus);
+        sKarte.setVisibility(quelle != null ? View.VISIBLE : View.GONE);
+        boolean oben = Puls.band(this) == null; // ohne Band geht es nur um Samsung Health
+        if (oben) s.addView(sKarte);
 
         puls = text("", 72, R.color.akzent, true);
         puls.setGravity(Gravity.CENTER);
@@ -64,6 +81,8 @@ public class HauptSeite extends Activity {
         ziel = text("", 16, R.color.leise, false);
         s.addView(karte(text("Verbindung zu GymBuddy", 18, R.color.text, true), ziel));
 
+        if (!oben) s.addView(sKarte);
+
         kachel = knopf("Kachel hinzufügen", false, v -> kachelHinzu());
         akku = knopf("Start aus dem Hintergrund erlauben", false, v -> akkuFrei());
         extra = karte(text("Schneller Start", 18, R.color.text, true), text("Die Kachel liegt in den Schnelleinstellungen. Ein Widget findest du in der Widget-Auswahl deines Startbildschirms.", 16, R.color.leise, false), kachel, akku);
@@ -76,7 +95,13 @@ public class HauptSeite extends Activity {
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); einrichten(i); }
-    @Override protected void onStart() { super.onStart(); Dienst.hoerer.add(neu); malen(); }
+    @Override protected void onStart() {
+        super.onStart();
+        Dienst.hoerer.add(neu);
+        malen();
+        Abgleich.planen(this);
+        if (Abgleich.an(this)) holen();
+    }
     @Override protected void onStop() { Dienst.hoerer.remove(neu); super.onStop(); }
 
     private void malen() {
@@ -91,9 +116,50 @@ public class HauptSeite extends Activity {
         band.setText(!da ? "Schalte „Herzfrequenz teilen“ ein und wähle dein Band hier aus. Es darf gerade mit keiner anderen Puls-App verbunden sein." : n != null ? n : "Band ohne Namen");
         wahl.setText(da ? "Anderes Band wählen" : "Band auswählen");
         String a = Puls.adresse(this);
-        ziel.setText(a != null ? "Sendet an " + Uri.parse(a).getHost() : "Öffne in GymBuddy das Menü, dort „App und Home Assistant“ und „Puls aus einer Handy-App“. Tippe auf „Mit GymBuddy Puls verbinden“.");
+        ziel.setText(a != null ? "Sendet an " + Uri.parse(a).getHost() : "Öffne in GymBuddy das Menü, dort „App und Home Assistant“ und „Puls-App und Samsung Health“. Tippe auf „Mit GymBuddy Puls verbinden“.");
         kachel.setVisibility(Build.VERSION.SDK_INT >= 33 && !Puls.daten(this).getBoolean("kachel", false) ? View.VISIBLE : View.GONE);
-        akku.setVisibility(getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()) ? View.GONE : View.VISIBLE);
+        boolean frei = getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()), s = Abgleich.an(this);
+        akku.setVisibility(frei ? View.GONE : View.VISIBLE);
+
+        long z = Puls.daten(this).getLong("samsungzeit", 0);
+        String f = Puls.daten(this).getString("samsungfehler", null);
+        List<String> t = new ArrayList<>();
+        if (!s) t.add("Schickt aktive Kalorien, aktive Zeit, Schritte und Strecke an GymBuddy, zum Beispiel vom Galaxy Ring. Ein Band brauchst du dafür nicht.");
+        else if (holt) t.add("Werte werden geholt …");
+        else {
+            if (z > 0) t.add(Puls.daten(this).getString("samsungtext", "") + ".\nZuletzt gesendet: " + DateUtils.formatDateTime(this, z, DateUtils.isToday(z) ? DateUtils.FORMAT_SHOW_TIME : DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH) + " Uhr");
+            if (f != null) t.add(f);
+            if (!frei) t.add("Damit die Werte auch ankommen, wenn du diese App nicht öffnest, erlaube sie im Hintergrund.");
+        }
+        samsung.setText(String.join("\n\n", t));
+        sHolen.setText(s ? "Jetzt senden" : "Mit Samsung Health verbinden");
+        sHolen.setEnabled(!holt);
+        sHolen.setAlpha(holt ? .45f : 1);
+        sAkku.setVisibility(s && !frei ? View.VISIBLE : View.GONE);
+        sAus.setVisibility(s ? View.VISIBLE : View.GONE);
+    }
+
+    // ---------- Samsung Health ----------
+    private void samsungAn() {
+        if (quelle == null) return;
+        if (Puls.adresse(this) == null) { hinweis("Zuerst mit GymBuddy verbinden", "Öffne in GymBuddy das Menü, dort „App und Home Assistant“ und „Puls-App und Samsung Health“. Tippe dort auf „Mit Samsung Health verbinden“."); return; }
+        quelle.erlauben(this, ok -> {
+            if (!ok) { hinweis("Zugriff fehlt", "Erlaube in Samsung Health mindestens „Aktivitätsübersicht“ oder „Schritte“, sonst kann die App nichts lesen."); return; }
+            Puls.daten(this).edit().putBoolean("samsung", true).apply();
+            Abgleich.planen(this);
+            holen();
+        }, e -> { if (!quelle.loesen(this, e)) hinweis("Samsung Health lässt sich nicht lesen", quelle.grund(e)); });
+    }
+
+    private void holen() {
+        if (holt) return;
+        holt = true;
+        malen();
+        Abgleich.jetzt(this, () -> runOnUiThread(() -> { holt = false; malen(); }));
+    }
+
+    private void hinweis(String titel, String t) {
+        if (!isFinishing()) new AlertDialog.Builder(this).setTitle(titel).setMessage(t).setPositiveButton("Okay", null).show();
     }
 
     private void schalten() {
@@ -105,16 +171,20 @@ public class HauptSeite extends Activity {
     private void einrichten(Intent i) {
         String a = i == null ? null : i.getStringExtra("adresse");
         if (a == null) return;
+        boolean sam = i.getBooleanExtra("samsung", false);
         i.removeExtra("adresse");
+        if (sam && quelle == null) { hinweis("Samsung Health fehlt", "Diese Fassung der App kann Samsung Health nicht lesen."); return; }
         if (!Puls.gueltig(this, a)) {
             new AlertDialog.Builder(this).setTitle("Adresse passt nicht").setMessage("Die Adresse muss mit https beginnen und zu Home Assistant gehören.").setPositiveButton("Okay", null).show();
             return;
         }
-        new AlertDialog.Builder(this).setTitle("Puls an GymBuddy senden?").setMessage("Während einer Messung geht dein Puls an " + Uri.parse(a).getHost() + ". Bestätige nur, wenn das dein Home Assistant ist.")
+        if (sam && a.equals(Puls.adresse(this))) { samsungAn(); return; }
+        new AlertDialog.Builder(this).setTitle(sam ? "Tageswerte an GymBuddy senden?" : "Puls an GymBuddy senden?").setMessage((sam ? "Deine Aktivität aus Samsung Health geht an " : "Während einer Messung geht dein Puls an ") + Uri.parse(a).getHost() + ". Bestätige nur, wenn das dein Home Assistant ist.")
                 .setNegativeButton("Abbrechen", null).setPositiveButton("Verbinden", (d, w) -> {
                     Puls.daten(this).edit().putString("adresse", a).apply();
                     malen();
-                    if (Puls.band(this) == null) bandWaehlen();
+                    if (sam) samsungAn();
+                    else if (Puls.band(this) == null) bandWaehlen();
                 }).show();
     }
 

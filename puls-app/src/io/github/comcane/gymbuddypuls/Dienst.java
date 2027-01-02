@@ -27,9 +27,6 @@ import android.os.Looper;
 import android.os.ParcelUuid;
 import android.os.PowerManager;
 import android.os.SystemClock;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.ExecutorService;
@@ -253,32 +250,13 @@ public class Dienst extends Service {
             sendet = true;
             String ziel = Puls.adresse(this);
             netz.execute(() -> {
-                netzfehler = !schicken(ziel, p);
+                netzfehler = !Puls.schicken(ziel, "{\"bpm\":" + p + "}");
                 sendet = false;
             });
         }
         String s = netzfehler ? "Kein Kontakt zu Home Assistant" : "Messung läuft";
         if (t - gezeigt >= TAKT || !s.equals(status)) zeigen(s);
         else for (Runnable r : hoerer) r.run();
-    }
-
-    private static boolean schicken(String ziel, int p) {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(ziel).openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(8000);
-            c.setInstanceFollowRedirects(false);
-            c.setRequestMethod("POST");
-            c.setRequestProperty("Content-Type", "application/json");
-            c.setDoOutput(true);
-            try (OutputStream o = c.getOutputStream()) { o.write(("{\"bpm\":" + p + "}").getBytes("UTF-8")); }
-            return c.getResponseCode() / 100 == 2;
-        } catch (Exception e) {
-            return false;
-        } finally {
-            if (c != null) c.disconnect();
-        }
     }
 
     // ---------- Anzeige ----------

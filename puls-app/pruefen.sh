@@ -46,5 +46,15 @@ adb shell cmd statusbar click-tile $P/.Kachel; sleep 4; ok "Kachel stoppt" "! an
 # ohne Testband: Die echte Suche darf nicht abstürzen, auch wenn der Emulator kein Band hat
 adb shell "run-as $P sed -i 's/name=\"test\" value=\"true\"/name=\"test\" value=\"false\"/' shared_prefs/puls.xml"; adb shell am force-stop $P; link start 12; ok "echte Suche läuft" "an"; link stopp; ok "und endet" "! an"
 adb shell cmd uimode night yes; adb shell am start -n $P/.HauptSeite >/dev/null; sleep 3; bild 6-dunkel
+# Tageswerte: Die Testfassung bringt feste Werte mit, das Samsung-SDK ist im öffentlichen Bau nicht dabei
+adb shell cmd uimode night no; adb shell pm clear $P >/dev/null; : > puls.log
+adb shell am start -n $P/.HauptSeite >/dev/null; sleep 4; adb shell uiautomator dump /sdcard/a.xml >/dev/null; ok "ohne SDK keine Samsung-Karte" "! adb shell cat /sdcard/a.xml | grep -q 'Samsung Health verbinden'"
+link "samsung?u=https%3A%2F%2Fbeispiel.invalid%2Fapi%2Fwebhook%2Fabcdef123"; adb shell uiautomator dump /sdcard/a.xml >/dev/null; ok "ohne SDK Hinweis" "adb shell cat /sdcard/a.xml | grep -q 'Samsung Health fehlt'"; adb shell am force-stop $P
+link "stest?u=http%3A%2F%2F10.0.2.2%3A8123%2Fapi%2Fwebhook%2Fabcdef123"; adb shell uiautomator dump /sdcard/a.xml >/dev/null; bild 7-samsung-frage
+K=$(adb shell cat /sdcard/a.xml | grep -oiE 'text="verbinden"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+,[0-9]+' | tr ',\n' '  '); ok "fragt vor dem Verbinden" "[ -n '$K' ]"
+set -- $K; [ $# = 4 ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); warte 1; sleep 2; bild 8-samsung
+ok "ein Monat Tageswerte kommt an" "grep -q '\"samsung\":{\"tage\"' puls.log && [ \$(grep -o aktivzeit puls.log | wc -l) -eq 30 ]"
+adb shell uiautomator dump /sdcard/a.xml >/dev/null; ok "zeigt die Werte" "adb shell cat /sdcard/a.xml | grep -q '413 kcal aktiv, 43 min aktiv, 7.918 Schritte\|412 kcal aktiv, 43 min aktiv, 7.918 Schritte'"
+adb shell input keyevent HOME; sleep 2; N=$(wc -l < puls.log); adb shell cmd jobscheduler run -f $P 7; warte $((N+1)); ok "sendet im Hintergrund" "[ \$(wc -l < puls.log) -gt $N ]"; ok "danach nur drei Tage" "[ \$(tail -1 puls.log | grep -o aktivzeit | wc -l) -eq 3 ]"
 adb logcat -d | grep -E "AndroidRuntime|$P" | grep -v SplashScreenExceptionList | grep -iE "fatal|exception|crash" | head -40 > absturz.log; ok "kein Absturz" "[ ! -s absturz.log ]"; cat absturz.log
 kill $W; rm -f test.jks; [ $F = 0 ] && echo ALLES-OK; exit $F
