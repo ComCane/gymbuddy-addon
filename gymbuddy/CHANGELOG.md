@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.17.1
+- Ein eingetragenes Gericht verschwindet auch bei den anderen Mahlzeiten des Tages aus den geplanten, egal ob du es dort oder über Kochbuch, Favoriten oder „Zuletzt gegessen“ eingetragen hast
+
 ## 0.17.0
 - Startseite: Alle für heute geplanten Gerichte aus WhatsToCook lassen sich jederzeit eintragen, in der Reihenfolge des Wochenplans. Bisher erschienen Mittag erst ab 11 und Abend ab 17 Uhr
 - Gerichte, die in WhatsToCook (ab 1.21.0) nur für eine Person geplant sind, sieht auch hier nur diese Person

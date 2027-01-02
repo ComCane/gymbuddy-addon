@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.17.0"
+VERSION = "0.17.1"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen", "supplement", "gericht"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -629,10 +629,13 @@ def essen(person, tag):
     for e in reversed(gegessen(person, (datetime.date.today() - datetime.timedelta(days=90)).isoformat())):
         if not e.get("nein") and e.get("name") and len(zuletzt) < 30:
             zuletzt.setdefault(e["name"], {x: e.get(x) for x in ("name", "kcal", "eiweiss", "kh", "fett", "rezept", "mahlzeit", "einheit", "code", "portion", "packung", "portionen", "teile", "ergibt")})
+    # Ein heute schon gegessenes Gericht gilt auch für die anderen Mahlzeiten des Tages als erledigt, egal wie es eingetragen wurde
+    weg = {x for e in da if not e.get("nein") for x in (e.get("rezept"), (e.get("name") or "").strip().lower()) if x}
     # fuer: Benutzer-IDs aus Home Assistant, leer oder ohne das Feld (vor WhatsToCook 1.21) gilt es für alle
     # gleiche Reihenfolge wie in der Woche von WhatsToCook: erst die Mahlzeit, darin wie eingeplant
     slots = {"Frühstück": 0, "Mittag": 1}
-    geplant = sorted((p for p in (k or {}).get("plan", []) if p.get("tag") == tag and p["id"] not in fertig and (not p.get("fuer") or person in p["fuer"])), key=lambda p: slots.get(p.get("mahlzeit"), 2))
+    geplant = sorted((p for p in (k or {}).get("plan", []) if p.get("tag") == tag and p["id"] not in fertig and (not p.get("fuer") or person in p["fuer"])
+                      and p.get("rezept") not in weg and (p.get("name") or "").strip().lower() not in weg), key=lambda p: slots.get(p.get("mahlzeit"), 2))
     return {"tag": tag, "essen": [e for e in da if not e.get("nein")], "zuletzt": list(zuletzt.values()), "kochbuch": k is not None, "claude": bool((k or {}).get("claude")),
             "geplant": geplant, "abgelehnt": sum(1 for e in da if e.get("nein"))}
 
