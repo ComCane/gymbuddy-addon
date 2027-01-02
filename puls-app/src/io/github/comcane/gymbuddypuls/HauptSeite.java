@@ -88,7 +88,7 @@ public class HauptSeite extends Activity {
         los.setAlpha(los.isEnabled() ? 1 : .45f);
         String n = Puls.bandName(this);
         boolean da = Puls.band(this) != null;
-        band.setText(!da ? "Schalte am Band „Herzfrequenz teilen“ ein und wähle es hier aus." : n != null ? n : "Band ohne Namen");
+        band.setText(!da ? "Schalte „Herzfrequenz teilen“ ein und wähle dein Band hier aus. Es darf gerade mit keiner anderen Puls-App verbunden sein." : n != null ? n : "Band ohne Namen");
         wahl.setText(da ? "Anderes Band wählen" : "Band auswählen");
         String a = Puls.adresse(this);
         ziel.setText(a != null ? "Sendet an " + Uri.parse(a).getHost() : "Öffne in GymBuddy das Menü, dort „App und Home Assistant“ und „Puls aus einer Handy-App“. Tippe auf „Mit GymBuddy Puls verbinden“.");

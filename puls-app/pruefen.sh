@@ -46,5 +46,5 @@ adb shell cmd statusbar click-tile $P/.Kachel; sleep 4; ok "Kachel stoppt" "! an
 # ohne Testband: Die echte Suche darf nicht abstürzen, auch wenn der Emulator kein Band hat
 adb shell "run-as $P sed -i 's/name=\"test\" value=\"true\"/name=\"test\" value=\"false\"/' shared_prefs/puls.xml"; adb shell am force-stop $P; link start 12; ok "echte Suche läuft" "an"; link stopp; ok "und endet" "! an"
 adb shell cmd uimode night yes; adb shell am start -n $P/.HauptSeite >/dev/null; sleep 3; bild 6-dunkel
-adb logcat -d | grep -E "AndroidRuntime|$P" | grep -iE "fatal|exception|crash" | head -40 > absturz.log; ok "kein Absturz" "[ ! -s absturz.log ]"; cat absturz.log
+adb logcat -d | grep -E "AndroidRuntime|$P" | grep -v SplashScreenExceptionList | grep -iE "fatal|exception|crash" | head -40 > absturz.log; ok "kein Absturz" "[ ! -s absturz.log ]"; cat absturz.log
 kill $W; rm -f test.jks; [ $F = 0 ] && echo ALLES-OK; exit $F
