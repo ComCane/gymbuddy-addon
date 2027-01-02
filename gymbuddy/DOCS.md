@@ -42,6 +42,9 @@ Fotos und Beschreibungen wertet Claude aus, über den Schlüssel, der in WhatsTo
 ## Intervallfasten
 Im Menü unter „Profil“ bei „Intervallfasten“ einschaltbar, mit den Rhythmen 12:12, 14:10, 16:8 und 18:6, ausgelassenen Mahlzeiten und Fastentagen. Du wählst den Fastenbeginn in Viertelstunden, das Ende ergibt sich aus dem Rhythmus. Das Kalorienziel ändert sich dadurch nicht. Eintragen lässt sich auch in einer ausgelassenen Mahlzeit.
 
+## Pläne aus Screenshots
+Unter „Training“ bei „Aus Screenshots“ wählst du bis zu zwölf Bilder von einem oder mehreren Plänen. Lange Bilder teilt GymBuddy selbst auf. Claude liest Übungen, Sätze, Wiederholungen, Gewichte und Pausen über WhatsToCook (ab Version 1.16.0) aus und ordnet sie der Übungsdatenbank zu. Danach siehst du zu jeder Übung den Text aus dem Bild und kannst sie austauschen oder weglassen. Die Bilder gehen an Anthropic und verbrauchen etwas Guthaben, GymBuddy speichert sie nicht.
+
 ## KI-Training
 Auf der Trainingsseite wählst du Yoga, Körpergewicht oder Gym, dann Muskeln, Ziel, Geräte, Anspruch und Dauer. Claude stellt daraus über WhatsToCook (ab Version 1.16.0) ein Training zusammen. Jeder Vorschlag ist eine Anfrage an die Claude-API und kostet etwas Guthaben.
 
@@ -81,7 +84,21 @@ Während des Trainings muss die Seite offen und der Bildschirm an bleiben. Dafü
 Verbindet sich das Band nicht: „Herzfrequenz teilen“ aus- und wieder einschalten, andere Puls-Apps schließen und das Band neu auswählen. Es sendet nur an ein Gerät gleichzeitig.
 
 ## Puls aus einer Handy-App
-Chrome hält die Seite an, sobald eine andere App vorn ist. Eine Puls-App läuft dagegen im Hintergrund weiter. Kann sie ihre Werte an einen Webhook senden, nimmt GymBuddy sie an, zum Beispiel „Heart Rate Monitor“ von XiaochangXu aus F-Droid.
+Chrome hält die Seite an, sobald eine andere App vorn ist. Eine Puls-App läuft dagegen im Hintergrund weiter. Kann sie ihre Werte an einen Webhook senden, nimmt GymBuddy sie an.
+
+### GymBuddy Puls
+Die eigene App für Android ab Version 12 liegt im Ordner `puls-app` dieses Repositorys und wird dort automatisch gebaut. Sie startet und stoppt mit dem Training, misst also nur bei Bedarf.
+
+1. App installieren und im Menü von GymBuddy unter „App und Home Assistant“ bei „Puls aus einer Handy-App“ auf „Einrichten“ tippen, falls noch nicht geschehen.
+2. Auf dem Handy dort „Mit GymBuddy Puls verbinden“ antippen, in der App bestätigen und das Band auswählen.
+3. Von Hand geht es über die Kachel in den Schnelleinstellungen, das Widget oder „Stopp“ in der Benachrichtigung.
+
+Kommt 15 Minuten lang kein Puls oder läuft die Messung 4 Stunden, schaltet sie sich selbst ab.
+
+Home Assistant kann die Messung über die Companion-App steuern: Nachricht `command_broadcast_intent` mit `intent_package_name: io.github.comcane.gymbuddypuls` und `intent_action: io.github.comcane.gymbuddypuls.START` oder `.STOPP`. Zum Starten braucht es in der Puls-App „Start aus dem Hintergrund erlauben“.
+
+### Andere Puls-App
+Zum Beispiel „Heart Rate Monitor“ von XiaochangXu aus F-Droid.
 
 1. Im Menü unter „App und Home Assistant“ bei „Puls aus einer Handy-App“ auf „Einrichten“ tippen. GymBuddy legt dafür eine Automation mit geheimer Adresse in Home Assistant an.
 2. Die Adresse kopieren und in der Puls-App als Webhook eintragen. Der Text an GymBuddy ist `{"bpm": "{bpm}"}`, das ist bei dieser App schon voreingestellt.
@@ -96,6 +113,9 @@ Geht auf demselben Weg, sobald das Band seine Herzfrequenz über Bluetooth sende
 Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls, Schritte und mehr. Die Einrichtung steht Schritt für Schritt im Menü unter „App und Home Assistant“ bei „Verbindungen“. Danach die Werte einmal mit „Das sind meine Werte“ bestätigen. Fehlt ein Wert, lässt er sich unter „Sensoren selbst zuordnen“ auswählen. Ein Tipp auf eine Kachel zeigt den Langzeitverlauf aus der Statistik von Home Assistant. Er reicht so weit zurück, wie Home Assistant den zugeordneten Sensor schon aufzeichnet.
 
 Von selbst fragt Home Assistant Schritte und Aktivität alle 15 Minuten ab, Schlaf und Körperwerte jede Stunde. Beim Öffnen und beim Zurückkehren stößt GymBuddy die Abfrage zusätzlich an, höchstens alle fünf Minuten, mit dem Knopf oben auf der Startseite und im Reiter „Schlaf“ auch zwischendurch. Neue Werte gibt es erst, wenn das Band sie an die App Google Health übertragen hat. Nach dem Tippen steht dort, von wann sie sind.
+
+### Galaxy Ring und Galaxy Watch
+Der Weg ist Samsung Health, Health Connect, Home-Assistant-App, GymBuddy. Die Anleitung steht im Menü unter „App und Home Assistant“ bei „Verbindungen“. Danach ordnet jede Person dort ihr eigenes Handy zu. Es kommen Schlaf mit Phasen, Schritte und aktive Kalorien, etwa alle 15 Minuten. Ruhepuls und HRV gibt Samsung nicht an Health Connect weiter.
 
 ## Schlaf
 Der äußere Ring zeigt Tief-, REM- und leichten Schlaf. Voll ist er bei der Wunschschlafdauer aus dem Menü. Der innere Ring ist der Schlafscore. Der Reiter „Schlaf“ zeigt jede Nacht mit Woche, Kalender und Aufschlüsselung. Im Menü unter „Darstellung“ lässt er sich ausblenden. Die Schlafkarte auf der Startseite führt trotzdem dorthin. Ebenfalls unter „Darstellung“ wählst du das Design (Standard, Scheibe, Nachtruhe, Waldlauf) und hell oder dunkel, beides je Gerät.

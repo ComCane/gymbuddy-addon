@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.18.0
+- Trainingspläne aus Screenshots: Unter „Training“ bei „Aus Screenshots“ Bilder wählen, Claude liest sie aus und ordnet die Übungen zu. Vor dem Speichern prüfst du alles
+- Werte von Galaxy Ring und Galaxy Watch über Health Connect und die Home-Assistant-App, mit Anleitung im Menü unter „App und Home Assistant“ bei „Verbindungen“
+- Eigene Handy-App „GymBuddy Puls“: Die Pulsmessung startet und stoppt mit dem Training. Von Hand geht es per Kachel, Widget oder Benachrichtigung. Verbinden im Menü unter „App und Home Assistant“ bei „Puls aus einer Handy-App“
+
 ## 0.17.1
 - Ein eingetragenes Gericht verschwindet auch bei den anderen Mahlzeiten des Tages aus den geplanten, egal ob du es dort oder über Kochbuch, Favoriten oder „Zuletzt gegessen“ eingetragen hast
 
