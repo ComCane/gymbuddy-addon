@@ -1,0 +1,40 @@
+# Baut die Handy-App "GymBuddy Puls", prüft sie im Emulator und legt das Ergebnis im Zweig puls-bau ab.
+name: Puls-App
+on:
+  push:
+    branches: [main]
+    paths: ["puls-app/**", ".github/workflows/puls-app.yml"]
+permissions:
+  contents: write
+concurrency: puls-app
+jobs:
+  bau:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen
+        run: |
+          mkdir -p /tmp/erg
+          export JAVA_HOME=$JAVA_HOME_17_X64 PATH=$JAVA_HOME_17_X64/bin:$PATH
+          bash puls-app/bau.sh 2>&1 | tee /tmp/erg/bau.txt
+      - name: Im Emulator prüfen
+        run: |
+          exec > >(tee /tmp/erg/pruefung.txt) 2>&1
+          sudo chmod 666 /dev/kvm || true
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
+          B="system-images;android-34;google_apis;x86_64"
+          (yes || true) | sdkmanager --install emulator platform-tools "$B" > /dev/null
+          echo no | avdmanager create avd -n t -k "$B" -d pixel_6 --force > /dev/null
+          emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emu.log 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 15; adb shell input keyevent 82
+          timeout 900 bash puls-app/pruefen.sh
+      - name: Ergebnis ablegen
+        if: always()
+        run: |
+          cp puls-app/raus/{puls.apk,apksigner.jar,*.png,puls.log} /tmp/erg/ 2>/dev/null || true
+          echo "$GITHUB_SHA ${{ job.status }}" > /tmp/erg/stand.txt
+          cd /tmp/erg && git init -q -b puls-bau && git add -A
+          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm "Bau ${GITHUB_SHA:0:7}: ${{ job.status }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" puls-bau

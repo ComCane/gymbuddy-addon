@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">GymBuddy Puls</string>
+    <string name="kachel">Puls messen</string>
+    <color name="grund">#ECEEF0</color><color name="karte">#FFFFFF</color><color name="text">#171A1D</color><color name="leise">#59636B</color>
+    <color name="akzent">#C23C1B</color><color name="aufakzent">#FFFFFF</color><color name="knopf">#E4E7EA</color><color name="symbolgrund">#C23C1B</color>
+    <bool name="hell">true</bool>
+    <style name="App" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowBackground">@color/grund</item>
+        <item name="android:statusBarColor">@color/grund</item>
+        <item name="android:navigationBarColor">@color/grund</item>
+        <item name="android:windowLightStatusBar">@bool/hell</item>
+        <item name="android:windowLightNavigationBar">@bool/hell</item>
+        <item name="android:colorAccent">@color/akzent</item>
+    </style>
+</resources>

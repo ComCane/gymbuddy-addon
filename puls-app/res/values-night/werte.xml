@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="grund">#171A1D</color><color name="karte">#20252A</color><color name="text">#E9EDF0</color><color name="leise">#A3ADB5</color>
+    <color name="akzent">#FF7F57</color><color name="aufakzent">#201008</color><color name="knopf">#2C3238</color>
+    <bool name="hell">false</bool>
+</resources>
