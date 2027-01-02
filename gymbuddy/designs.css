@@ -22,8 +22,6 @@
 :root[data-d=scheibe] .rz b{font-size:1.625rem;line-height:1.1}
 :root[data-d=scheibe] .satz input,:root[data-d=scheibe] .nr{font-size:1.5rem}
 :root[data-d=scheibe] .k.h{font-weight:700}
-:root[data-d=scheibe] nav button[aria-current=page]{background:var(--ak);color:var(--auf)}
-:root[data-d=scheibe] nav button[aria-current=page]::before{display:none}
 :root[data-d=scheibe] nav button{max-width:none}
 :root[data-d=scheibe] .partien button,:root[data-d=scheibe] .tfuss .k{border-radius:var(--rk)}
 [data-d=nachtruhe]{--rk:16px;--rb:26px;--schrift:Nunito,system-ui,sans-serif;--titel:Nunito,system-ui,sans-serif;--schatten:0 6px 22px #3b3a8a14;--rand:transparent;--bg:#e9eaf8;--fl:#ffffff;--text:#23234a;--leise:#5c5d85;--linie:#d3d4ec;--ak:#5145c4;--ak2:#e8e5fc;--auf:#ffffff;--gut:#1b7a63;--z0:#cfd0e8;--z1:#d3cdf6;--z2:#aea4ec;--z3:#8074da;--z4:#5145c4;--z5:#2a2180;--tief:#3f3fc4;--rem:#a855d8;--leicht:#4aa3e0;--score:#5a8a00;--fehlt:#dcddf0;--flamme:#9c4a00;--flbg:#ffe2c4;--r1:#c43d7e;--r2:#a8760f;--r3:#1782a8;--himmel:#d9dbf6}
@@ -39,8 +37,7 @@
 :root[data-d=nachtruhe] .seg button{border:0}
 :root[data-d=nachtruhe] .wo button{border-radius:18px}
 :root[data-d=nachtruhe] nav{inset:auto 14px calc(10px + env(safe-area-inset-bottom));border:1px solid var(--rand);border-radius:99px;box-shadow:0 8px 30px #1a1a4a40;padding:0 6px;max-width:560px;margin:auto}
-:root[data-d=nachtruhe] nav button[aria-current=page]::before{inset:7px 10%;width:auto;height:auto;border-radius:99px;background:var(--ak2);z-index:-1}
-:root[data-d=nachtruhe] nav button{isolation:isolate;height:58px}
+:root[data-d=nachtruhe] nav button{height:58px}
 :root[data-d=nachtruhe] .box:not(.menue){padding:18px}
 :root[data-d=nachtruhe] .mb,:root[data-d=nachtruhe] .mb i{border-radius:9px}
 :root[data-d=nachtruhe] .live{background:var(--bg)}
@@ -56,8 +53,6 @@
 :root[data-d=waldlauf] .box,:root[data-d=waldlauf] .wert{box-shadow:none}
 :root[data-d=waldlauf] .wert,:root[data-d=waldlauf] .wo.gross{border:1px solid var(--rand)}
 :root[data-d=waldlauf] nav{background:var(--bg);border-top-color:var(--rand)}
-:root[data-d=waldlauf] nav button[aria-current=page]::before{top:8px;width:52px;height:38px;border-radius:14px;background:var(--ak2);z-index:-1}
-:root[data-d=waldlauf] nav button{isolation:isolate}
 :root[data-d=waldlauf] .k.h{border-radius:99px;padding-inline:18px}
 :root[data-d=waldlauf] .seg button[aria-pressed=true],:root[data-d=waldlauf] .partien button[aria-pressed=true]{background:var(--ak);color:var(--auf);border-color:var(--ak)}
 :root[data-d=waldlauf] .kopfh h1{letter-spacing:-.035em;font-size:1.875rem}

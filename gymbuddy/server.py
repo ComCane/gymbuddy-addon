@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.15.0"
+VERSION = "0.15.1"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen", "supplement"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -153,6 +153,31 @@ def sensoren():
     with LOCK:
         _cache.update(zeit=time.time(), google=google, states=states, renpho=j["renpho"], sicher={*google, *j["template"], *(e for e, _ in j["renpho"])})
     return google, states
+
+
+# Home Assistant fragt Google Health von selbst nur alle 15 Minuten ab, den Schlaf und die Körperwerte nur jede Stunde.
+# Ein Sensor je Gruppe genügt, die übrigen aus derselben Abfrage kommen mit.
+FRISCH_GRUPPEN = (("schritte", "distanz", "zonenminuten"), ("schlaf", "schlafende"), ("ruhepuls", "hrv", "gewicht"), ("sync", "akku"))
+FRISCH_LOCK, FRISCH = threading.Lock(), {"zeit": 0}
+
+
+def aktualisieren(person, knopf):
+    """Stößt die Abfrage bei Google an: auf Knopfdruck höchstens alle 20 Sekunden, von selbst höchstens alle 5 Minuten."""
+    if not profil(person).get("google"):
+        return {"neu": False}
+    with FRISCH_LOCK:
+        if time.time() - FRISCH["zeit"] < (20 if knopf else 300):
+            return {"neu": False}
+        google, states = sensoren()
+        dran = [next((e for k in g for e in google if e in states and passt(k, states[e])), None) for g in FRISCH_GRUPPEN]
+        dran = [e for e in dran if e]
+        if not dran:
+            return {"neu": False}
+        FRISCH["zeit"] = time.time()
+        ha("/services/homeassistant/update_entity", {"entity_id": dran})
+        with LOCK:
+            _cache["zeit"] = 0
+    return {"neu": True}
 
 
 def zahl(e, key):
@@ -788,7 +813,8 @@ def in_einheit(k, menge, einheit):
 
 def supp_plan(person):
     """Was wann dran ist: je Erinnerung Uhrzeit, Text, Helfer und ob sie heute erledigt ist."""
-    p, liste = profil(person).get("supp") or {}, [s for s in docs(person, "supplement") if not s.get("pause")]
+    p = profil(person).get("supp") or {}
+    liste = [] if p.get("aus") else [s for s in docs(person, "supplement") if not s.get("pause")]
     jetzt = datetime.datetime.now()
     with LOCK:
         weg = {r[0] for r in DB.execute("SELECT slot FROM einnahme WHERE person=? AND tag=?", (person, jetzt.date().isoformat()))}
@@ -802,16 +828,17 @@ def supp_plan(person):
         for s, n in da:
             form = s.get("form") if s.get("form") in FORMEN else "Portion"
             zahl_ = f"{n:g}".replace(".", ",")
-            gruppen.setdefault(s.get("wann") if s.get("wann") in SUPP["wann"] else "essen", []).append(f"{str(s.get('name'))[:80]} ({zahl_} {form if n == 1 else MEHRZAHL.get(form, form)})")
-        zeilen = [f"{SUPP['wann'][k]}: {', '.join(gruppen[k])}" for k in SUPP["wann"] if k in gruppen]
+            gruppen.setdefault(s.get("wann") if s.get("wann") in SUPP["wann"] else "essen", []).append([f"{zahl_} {form if n == 1 else MEHRZAHL.get(form, form)}", str(s.get("name"))[:80]])
+        teile, hinweise = [{"wie": SUPP["wann"][k], "liste": gruppen[k]} for k in SUPP["wann"] if k in gruppen], []
         drin = [{x.get("k") for x in s.get("stoffe") or [] if isinstance(x, dict)} for s, _ in da]
         for a, b in SUPP["trennen"]:  # nur zwischen verschiedenen Präparaten, ein Kombipräparat lässt sich nicht trennen
             if any(a in x and b in y for i, x in enumerate(drin) for j, y in enumerate(drin) if i != j):
-                zeilen.append(f"{STOFF[a]['n']} und {STOFF[b]['n']} besser mit zwei Stunden Abstand.")
+                hinweise.append(f"{STOFF[a]['n']} und {STOFF[b]['n']} besser mit zwei Stunden Abstand.")
         faellig = datetime.datetime.combine(jetzt.date(), datetime.time.fromisoformat(zeit))
         naechste = faellig if slot not in weg and jetzt < faellig else datetime.datetime.combine(jetzt.date() + datetime.timedelta(days=1), datetime.time.fromisoformat(zeit))
         helfer = str(w.get("helfer") or "")
-        aus[slot] = {"name": name, "zeit": zeit, "helfer": helfer if re.fullmatch(r"input_boolean\.[a-z0-9_]{1,100}", helfer) else "", "anzahl": len(da), "text": "\n".join(zeilen), "erledigt": slot in weg,
+        aus[slot] = {"name": name, "zeit": zeit, "helfer": helfer if re.fullmatch(r"input_boolean\.[a-z0-9_]{1,100}", helfer) else "", "anzahl": len(da), "teile": teile, "hinweise": hinweise,
+                     "text": "\n\n".join(["\n".join([" ".join(x) for x in g["liste"]] + [g["wie"]]) for g in teile] + hinweise), "erledigt": slot in weg,
                      "naechste": naechste.astimezone().isoformat(), "faellig": faellig.astimezone().timestamp()}
     return aus
 
@@ -838,7 +865,7 @@ def supp_melden_(person, gemeldet={}):
         if s["helfer"] and s["anzahl"] and not s["erledigt"] and time.time() >= s["faellig"]:
             try:
                 h = ha("/states/" + s["helfer"])
-                if h.get("state") == "on" and datetime.datetime.fromisoformat(h["last_changed"]).timestamp() >= s["faellig"]:
+                if h.get("state") == "on" and datetime.datetime.fromisoformat(h["last_changed"]).timestamp() >= s["faellig"] and h["last_changed"] != (doc(person, "suppstopp", slot) or {}).get("seit"):
                     einnahme(person, slot, True, melden=False)
                     s.update(supp_plan(person)[slot])
             except (Fail, KeyError, ValueError, TypeError):
@@ -847,6 +874,7 @@ def supp_melden_(person, gemeldet={}):
         try:
             if not s["anzahl"]:
                 if gemeldet.get(key, 1) is not None and supp_da(sensor):
+                    supp_stopp(person, slot, s)
                     ha("/states/" + sensor, methode="DELETE")
                 gemeldet[key] = None
                 continue
@@ -856,6 +884,21 @@ def supp_melden_(person, gemeldet={}):
                 gemeldet[key] = neu
         except Fail:
             pass
+
+
+def supp_stopp(person, slot, s):
+    """Nichts mehr dran, weil alles ausgeschaltet oder gelöscht ist: Eine laufende Erinnerung endet, sobald der Helfer an ist. Das zählt nicht als genommen."""
+    if not s["helfer"] or s["erledigt"]:
+        return
+    h = ha("/states/" + s["helfer"])
+    if h.get("state") == "on":  # eben noch „Genommen“ getippt
+        if time.time() >= s["faellig"] and datetime.datetime.fromisoformat(h["last_changed"]).timestamp() >= s["faellig"] and h["last_changed"] != (doc(person, "suppstopp", slot) or {}).get("seit"):
+            einnahme(person, slot, True, melden=False)
+        return
+    ha("/services/input_boolean/turn_on", {"entity_id": s["helfer"]})
+    seit = ha("/states/" + s["helfer"]).get("last_changed")
+    with LOCK, DB:
+        DB.execute("INSERT OR REPLACE INTO doc VALUES(?,?,?,?,?)", (person, "suppstopp", slot, json.dumps({"seit": seit}), time.time()))
 
 
 def supp_da(sensor):
@@ -964,7 +1007,8 @@ KOST_VERSUCH = {}
 
 def supp_von_selbst(person):
     """Nur wer es eingeschaltet hat: alle zwei Wochen neu, nach einem Fehler frühestens am nächsten Tag."""
-    if not (profil(person).get("supp") or {}).get("auswertung") or time.time() - KOST_VERSUCH.get(person, 0) < 86400:
+    p = profil(person).get("supp") or {}
+    if not p.get("auswertung") or p.get("aus") or time.time() - KOST_VERSUCH.get(person, 0) < 86400:
         return
     letzte = doc(person, "suppanalyse", "letzte")
     if letzte and time.time() - letzte.get("zeit", 0) < KOST_PAUSE or supp_kost(person)[0] < KOST_TAGE:
@@ -1740,6 +1784,8 @@ const body = () => new ReadableStream({{ start(c) {{ c.enqueue(new TextEncoder()
             return self.reply(yoga_bilder(b))
         if path == "api/ki-training":
             return self.reply(ki_training(wer, b))
+        if path == "api/aktualisieren":
+            return self.reply(aktualisieren(wer, bool(b.get("knopf"))))
         if path == "api/einnahme":
             einnahme(wer, b.get("slot"), bool(b.get("an")), tag=b.get("tag"))
             return self.reply({"ok": True})

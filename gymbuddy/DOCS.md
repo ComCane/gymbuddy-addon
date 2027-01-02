@@ -60,6 +60,8 @@ Unter „Einschätzung“ steht, was deine Supplements abdecken und was vielleic
 
 Abhaken kannst du auf der Startseite, in der Benachrichtigung oder im Reiter „Ernährung“. Dort stehen die Supplements je nach Uhrzeit bei Frühstück, Mittag- oder Abendessen. Entfällt die Mahlzeit beim Fasten, rücken sie zur nächsten.
 
+Ganz oben schaltest du alle Supplements auf einmal aus, daneben jedes Präparat einzeln. Die Einträge bleiben erhalten. Ist für eine Uhrzeit nichts mehr eingeschaltet, verschwindet der Sensor und die Automation löst nicht mehr aus. Eine laufende Erinnerung beendet GymBuddy über den verbundenen Helfer, ohne sie als genommen zu zählen.
+
 Für die Erinnerung legt die App `sensor.gymbuddy_<name>_supplements_morgens` und `…_abends` an. Ihr Zustand ist die nächste Uhrzeit, das Attribut `text` der fertige Text. Eine Automation löst mit dem Zeitauslöser auf diesen Sensor aus und schickt `{{ state_attr('sensor.gymbuddy_<name>_supplements_morgens', 'text') }}`. Ein Helfer (`input_boolean`) gleicht „Genommen“ ab: Schaltet ihn die Automation ein, ist die Einnahme auch in GymBuddy abgehakt, und umgekehrt. „Auslassen“ zählt dort ebenfalls als erledigt. Heute abgehakte Supplements lösen keine Erinnerung mehr aus.
 
 ## Pläne aus einer Datei
@@ -81,6 +83,8 @@ Geht auf demselben Weg, sobald das Band seine Herzfrequenz über Bluetooth sende
 
 ## Google Health
 Die Integration „Google Health“ von Home Assistant liefert Schlaf, Ruhepuls, Schritte und mehr. Die Einrichtung steht Schritt für Schritt im Menü unter „App und Home Assistant“ bei „Verbindungen“. Danach die Werte einmal mit „Das sind meine Werte“ bestätigen. Fehlt ein Wert, lässt er sich unter „Sensoren selbst zuordnen“ auswählen. Ein Tipp auf eine Kachel zeigt den Langzeitverlauf aus der Statistik von Home Assistant. Er reicht so weit zurück, wie Home Assistant den zugeordneten Sensor schon aufzeichnet.
+
+Von selbst fragt Home Assistant Schritte und Aktivität alle 15 Minuten ab, Schlaf und Körperwerte jede Stunde. Beim Öffnen und beim Zurückkehren stößt GymBuddy die Abfrage zusätzlich an, höchstens alle fünf Minuten, mit dem Knopf oben auf der Startseite und im Reiter „Schlaf“ auch zwischendurch. Neue Werte gibt es erst, wenn das Band sie an die App Google Health übertragen hat. Nach dem Tippen steht dort, von wann sie sind.
 
 ## Schlaf
 Der äußere Ring zeigt Tief-, REM- und leichten Schlaf. Voll ist er bei der Wunschschlafdauer aus dem Menü. Der innere Ring ist der Schlafscore. Der Reiter „Schlaf“ zeigt jede Nacht mit Woche, Kalender und Aufschlüsselung. Im Menü unter „Darstellung“ lässt er sich ausblenden. Die Schlafkarte auf der Startseite führt trotzdem dorthin. Ebenfalls unter „Darstellung“ wählst du das Design (Standard, Scheibe, Nachtruhe, Waldlauf) und hell oder dunkel, beides je Gerät.

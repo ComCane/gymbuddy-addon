@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.15.1
+- Supplements: ein Schalter für alle und einer je Präparat. Ausgeschaltete erinnern nicht mehr und lassen sich nicht mehr abhaken, die Einträge bleiben erhalten
+- Ist für eine Uhrzeit alles ausgeschaltet, endet auch eine Erinnerung, die gerade läuft. Das zählt nicht als genommen
+- Erinnerung und Abhaken: zuerst die Menge, dann das Präparat, jedes in einer eigenen Zeile. Darunter steht, wie du es nimmst
+- Werte vom Band kommen schneller: Beim Öffnen und beim Zurückkehren in die App fragt Home Assistant sofort bei Google nach, höchstens alle fünf Minuten. Mit dem neuen Knopf oben auf der Startseite und im Reiter „Schlaf“ geht es jederzeit
+- Schlaf: Kalender und Verlauf sind jetzt kleine Symbole in der Karte „Schlafscore“, das Zahnrad ist dort weg. Die Schlafdauer stellst du im Menü unter „Profil“ ein
+- Schlafring: Bei erreichtem Ziel endet der leichte Schlaf sauber vor dem Tiefschlaf
+- Der aktive Reiter ist in allen Designs gleich markiert, mit Farbe und Strich am oberen Rand
+
 ## 0.15.0
 - Ton am Ende der Satzpause: neun Möglichkeiten zur Auswahl, darunter Gong, Glocke, Boxring und „Kein Ton“. Im Menü unter „Profil“ bei „Satzpausen, Ton und Aufwärmsatz“
 - Direktstart: Die Gestenleiste unten ist nicht mehr rot, sondern hat die Farbe der unteren Leiste von GymBuddy. Chrome legt diese Farbe beim Installieren fest, deshalb muss die App auf dem Handy einmal entfernt und neu installiert werden
