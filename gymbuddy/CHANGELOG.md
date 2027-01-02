@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.18.2
+- 25 weitere Übungen mit Anleitung und Zeichnung, zum Beispiel Beinstrecker einbeinig, vertikale Beinpresse, Hackenschmidt rückwärts, Ab Coaster, JM Press und Rumänisches Kreuzheben an der Multipresse, Box Squat, Z-Press, Larsen Press, Gorilla- und Meadows-Rudern, Dead Hang, Hollow Hold und Wandsitzen
+
 ## 0.18.1
 - 14 neue Übungen mit Anleitung und Zeichnung: Face Pull mit Seil, Hip Thrust (Maschine, Langhantel, Multipresse), Belt Squat, Pendelkniebeuge, Glute Kickback, horizontale Beinpresse, Pallof Press, Bayesian Curl, Rückenstrecker und Rumpfdrehung an der Maschine, Copenhagen Plank, Landmine Press
 - Plan aus Screenshots: Fehlt eine Übung trotzdem, legst du sie mit einem Tipp als eigene an

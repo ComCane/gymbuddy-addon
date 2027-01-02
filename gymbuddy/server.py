@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.18.1"
+VERSION = "0.18.2"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen", "supplement", "gericht"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
