@@ -30,12 +30,12 @@ Pausen und Aufwärmsatz stehen im Menü unter „Profil“ bei „Satzpausen, To
 Die englischen Anleitungen des Datensatzes übersetzt Claude beim ersten Öffnen und gleicht sie mit dem Bild ab. Das läuft über den Schlüssel aus WhatsToCook und kostet pro Übung einmalig einen kleinen Betrag. Ohne Schlüssel bleibt der englische Text stehen.
 
 ## Ernährung
-Der Bedarf lässt sich nach Mifflin-St Jeor, Harris-Benedict, Katch-McArdle, Cunningham, mit dem Grundumsatz der Waage oder aus dem gemessenen Gesamtverbrauch des Bands berechnen. Das Ziel sinkt nie unter den Grundumsatz, außer du gibst feste Kalorien ein. Ist die App WhatsToCook (ab 1.15.0) installiert, liest GymBuddy dort Wochenplan und Nährwerte und fragt nach, ob du das Geplante gegessen hast. GymBuddy ändert in WhatsToCook nichts.
+Der Bedarf lässt sich nach Mifflin-St Jeor, Harris-Benedict, Katch-McArdle, Cunningham, mit dem Grundumsatz der Waage oder aus dem gemessenen Gesamtverbrauch des Bands berechnen. Das Ziel sinkt nie unter den Grundumsatz, außer du gibst feste Kalorien ein. Ist die App WhatsToCook (ab 1.15.0) installiert, liest GymBuddy dort Wochenplan und Nährwerte und fragt nach, ob du das Geplante gegessen hast. Ab WhatsToCook 1.21.0 siehst du dabei nur Gerichte, die für alle oder für dich geplant sind. GymBuddy ändert in WhatsToCook nichts.
 
 ## Barcode und Foto
 Das Plus an einer Mahlzeit öffnet vier Symbole: Barcode, Foto oder Text, Gerichte (deine eigenen und die Rezepte aus WhatsToCook) und Favoriten. Darunter steht, was du zuletzt gegessen hast. Der Stern an einem Eintrag macht ihn zum Favoriten. Der Scanner fragt nur mit dem Strichcode bei Open Food Facts (https://world.openfoodfacts.org, Datenbank unter ODbL) nach und merkt sich gefundene Produkte 30 Tage. Selbst eingetragene Produkte gelten für alle Personen in GymBuddy und gehen vor. Die Kamera läuft nur über die https-Adresse.
 
-Aus jeder Schätzung kann ein eigenes Gericht werden: Mengen ändern, Zutaten beschreiben, scannen oder selbst eingeben, Portionen festlegen und „Als Gericht speichern“ einschalten. Mit „Favorit“ steht es auch unter dem Stern. „Zutaten anpassen“ ändert einen Eintrag nachträglich, auf Wunsch samt Gericht. Ein Gericht ganz ohne Eintrag legst du unter „Gerichte“ mit „Neues Gericht“ an.
+Aus jeder Schätzung kann ein eigenes Gericht werden: Mengen ändern, Zutaten beschreiben, scannen oder selbst eingeben, Portionen festlegen und „Als Gericht speichern“ einschalten. Mit „Favorit“ steht es auch unter dem Stern. „Zutaten anpassen“ ändert einen Eintrag nachträglich, auf Wunsch samt Gericht. Ein Gericht ganz ohne Eintrag legst du unter „Gerichte“ mit „Neues Gericht“ an. Alle Gerichte und Favoriten zum Ändern und Löschen stehen im Menü unter „Profil“ bei „Gerichte und Favoriten“.
 
 Fotos und Beschreibungen wertet Claude aus, über den Schlüssel, der in WhatsToCook hinterlegt ist. Sie gehen dafür an Anthropic und verbrauchen Guthaben dieses Schlüssels. GymBuddy speichert Fotos nicht. Die Werte sind Schätzungen. Barcodes liest, wo der Browser es nicht selbst kann, die Bibliothek ZXing (Apache-Lizenz 2.0).
 
@@ -117,7 +117,7 @@ Im Verlauf vergleicht „Schlaf und Training“ deine Trainings nach Nächten un
 Vor dem Training erscheint bei niedrigem Score eine Empfehlung. Bis genug eigene Daten da sind, gilt: unter 70 Punkten nicht steigern, unter 55 etwa 5 % und unter 40 etwa 10 % weniger Gewicht. Danach richtet sie sich nach deinem eigenen Unterschied. Bewusst leichtere Trainings zählen weder für die Steigerung noch für die Auswertung. Hat das Band die Nacht morgens noch nicht übertragen, fragt GymBuddy, wie ausgeruht du bist.
 
 ## Cardio
-Unter „Training“ die Art wählen und starten. Die Zeit rechnet ab dem Startzeitpunkt und läuft weiter, wenn eine andere App offen oder das Handy gesperrt ist. Deshalb gibt es dabei keinen Live-Puls. Beim Beenden lässt sich die Dauer anpassen.
+Unter „Training“ die Art wählen und starten. Die Zeit rechnet ab dem Startzeitpunkt und läuft weiter, wenn eine andere App offen oder das Handy gesperrt ist. Mit Puls siehst du Zone und Verlauf seit dem Start. Aus einer Puls-App läuft auch der Puls bei gesperrtem Handy weiter, direkt verbunden nur bei offener Seite. Beim Beenden lässt sich die Dauer anpassen.
 
 ## Körperwerte und Renpho-Waage
 Gewicht und Körperfett kommen automatisch aus Google Health. Direkt und mit Muskelmasse geht es über die Integration „Renpho (Cloud + Bluetooth)“ (https://github.com/cloudbr34k84/ha-renpho-cloud-ble). Sie trägt auch den bisherigen Verlauf aus dem Renpho-Konto in Home Assistant ein. Danach in GymBuddy im Menü unter „App und Home Assistant“ bei „Verbindungen“ die eigene Person antippen. Eigene Template-Sensoren lassen sich unter „Sensoren selbst zuordnen“ eintragen. Damit ein Langzeitverlauf entsteht, brauchen sie eine Zustandsklasse („measurement“) und eine Einheit.
@@ -133,7 +133,8 @@ Der Schalter „Direktstart“ steht am selben Ort. Die installierte App zeigt b
 Der Direktstart benutzt die Anmeldung, die Home Assistant in diesem Browser gespeichert hat. Sie wird nur gelesen und geht ausschließlich an dieselbe Adresse. Fehlt sie, in Home Assistant neu anmelden und „Angemeldet bleiben“ wählen. Bei einer abgelehnten Anmeldung oder gestopptem GymBuddy öffnet sich Home Assistant wie gewohnt. Der Grund steht unter dem Schalter. Eine geänderte Startseite erscheint erst beim zweiten Start nach einem Update.
 
 ## Was die Zahlen bedeuten
-- **Belastung:** Anstrengung von 1 bis 10 mal Minuten (Session-RPE nach Foster). Eignet sich auch für Krafttraining.
+- **Intensität:** 1 bis 10, aus dem Puls berechnet. Er wird als Anteil zwischen Ruhepuls und Maximalpuls gerechnet, 60 Prozent ergeben eine 6. Beim Krafttraining zählt der Durchschnitt der Werte „Puls pro Satz“ ohne Aufwärmsätze, weil die Pausen sonst alles drücken. Beim Cardio zählt der Durchschnitt über die ganze Zeit. Fehlt der Puls bei mehr als der Hälfte, gilt der Durchschnitt deiner letzten fünf Trainings dieser Art. Trainings vor Version 0.17.0 behalten deine eigene Einschätzung. Der Puls zeigt vor allem die Belastung von Herz und Kreislauf. Schwere Sätze mit wenigen Wiederholungen und langen Pausen fallen dadurch eher niedriger aus, als sie sich anfühlen.
+- **Belastung:** Intensität mal Minuten, angelehnt an die Session-RPE nach Foster.
 - **Pulsbelastung (TRIMP):** Dauer, gewichtet nach Pulshöhe (Banister). Vor allem für Ausdauer aussagekräftig.
 - **Pulszonen:** Anteile vom Maximalpuls (50, 60, 70, 80, 90 Prozent). Ohne eigenen Wert gilt 208 minus 0,7 mal Alter.
 - **Puls pro Satz:** Höchster Wert von 45 Sekunden vor bis 15 Sekunden nach dem Abhaken.

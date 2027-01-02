@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.17.0
+- Startseite: Alle für heute geplanten Gerichte aus WhatsToCook lassen sich jederzeit eintragen, in der Reihenfolge des Wochenplans. Bisher erschienen Mittag erst ab 11 und Abend ab 17 Uhr
+- Gerichte, die in WhatsToCook (ab 1.21.0) nur für eine Person geplant sind, sieht auch hier nur diese Person
+- Änderungen am Wochenplan sind beim Zurückkehren zu GymBuddy sofort da
+- Die Intensität kommt jetzt aus deinem Puls statt aus eigener Auswahl. Beim Krafttraining zählt der Puls bei den Sätzen, beim Cardio die ganze Zeit. Ohne Puls wird nach den letzten Trainings geschätzt
+- Cardio zeigt Puls, Zone und den Pulsverlauf seit dem Start. Beim Krafttraining steht der Verlauf weiterhin nur in den Einzelheiten unter „Verlauf“
+- Beim Zurückkehren in ein laufendes Training steht sofort ein Pulswert da statt zwei Strichen
+- Übersicht „Gerichte und Favoriten“ im Menü unter „Profil“: eigene Gerichte und alle Favoriten ändern oder löschen
+
 ## 0.16.0
 - Puls auch bei YouTube und gesperrtem Handy: Eine Puls-App auf dem Handy schickt ihn über einen Webhook in Home Assistant an GymBuddy. Einrichten im Menü unter „App und Home Assistant“ bei „Puls aus einer Handy-App“
 - Cardio zeigt und speichert darüber jetzt auch den Puls

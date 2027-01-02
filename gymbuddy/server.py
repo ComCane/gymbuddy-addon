@@ -12,7 +12,7 @@ MEDIEN = os.environ.get("TB_MEDIEN", os.path.join(HERE, "medien"))
 HA_API = os.environ.get("TB_HA", "http://supervisor/core/api")
 DEV = bool(os.environ.get("TB_DEV"))
 INGRESS = "172.30.32.2"
-VERSION = "0.16.0"
+VERSION = "0.17.0"
 MAX_BODY = 6_000_000
 ARTEN = {"plan", "uebung", "training", "profil", "essen", "supplement", "gericht"}
 # Interner Name der App WhatsToCook im Netz von Home Assistant, abgeleitet aus der Adresse ihres Repositorys
@@ -608,7 +608,7 @@ _koch = {"zeit": 0, "d": None}
 
 def kochbuch(frisch=False):
     """Wochenplan und Rezepte mit Nährwerten aus WhatsToCook. Fehlt die App, geht alles andere weiter."""
-    if frisch or time.time() - _koch["zeit"] > 60:
+    if frisch or time.time() - _koch["zeit"] > 10:
         try:
             with urllib.request.urlopen(KOCHBUCH + "/api/gymbuddy", timeout=5) as r:
                 d = json.load(r)
@@ -629,8 +629,12 @@ def essen(person, tag):
     for e in reversed(gegessen(person, (datetime.date.today() - datetime.timedelta(days=90)).isoformat())):
         if not e.get("nein") and e.get("name") and len(zuletzt) < 30:
             zuletzt.setdefault(e["name"], {x: e.get(x) for x in ("name", "kcal", "eiweiss", "kh", "fett", "rezept", "mahlzeit", "einheit", "code", "portion", "packung", "portionen", "teile", "ergibt")})
+    # fuer: Benutzer-IDs aus Home Assistant, leer oder ohne das Feld (vor WhatsToCook 1.21) gilt es für alle
+    # gleiche Reihenfolge wie in der Woche von WhatsToCook: erst die Mahlzeit, darin wie eingeplant
+    slots = {"Frühstück": 0, "Mittag": 1}
+    geplant = sorted((p for p in (k or {}).get("plan", []) if p.get("tag") == tag and p["id"] not in fertig and (not p.get("fuer") or person in p["fuer"])), key=lambda p: slots.get(p.get("mahlzeit"), 2))
     return {"tag": tag, "essen": [e for e in da if not e.get("nein")], "zuletzt": list(zuletzt.values()), "kochbuch": k is not None, "claude": bool((k or {}).get("claude")),
-            "geplant": [p for p in (k or {}).get("plan", []) if p.get("tag") == tag and p["id"] not in fertig], "abgelehnt": sum(1 for e in da if e.get("nein"))}
+            "geplant": geplant, "abgelehnt": sum(1 for e in da if e.get("nein"))}
 
 
 # ---------- Barcode und Foto ----------
@@ -1427,12 +1431,16 @@ def bewegt(person):
                                for s in u.get("saetze", []) if s.get("fertig") and not s.get("warm")), 1)
 
 
-def auswerten(t, werte, hfmax, ruhe, weiblich=False):
+def auswerten(t, werte, hfmax, ruhe, weiblich=False, sonst=None):
     start, ende = t.get("start") or 0, t.get("ende") or t.get("start") or 0
     saetze = [s for u in t.get("uebungen", []) for s in u.get("saetze", []) if s.get("fertig") and not s.get("warm")]
     out = {"dauer": max(0, round(ende - start)), "saetze": len(saetze)}
-    if t.get("rpe"):
-        out["belastung"] = round(t["rpe"] * out["dauer"] / 60)  # Session-RPE nach Foster
+    def bewerten(wert, quelle):
+        """Belastung nach Foster: Intensität von 1 bis 10 mal Minuten."""
+        if wert:
+            out.update(intensitaet=round(min(10, max(1, wert)), 1), quelle=quelle)
+            out["belastung"] = round(out["intensitaet"] * out["dauer"] / 60)
+    bewerten(*((t["rpe"], "selbst") if t.get("rpe") else (sonst, "geschaetzt")))  # selbst: nur bei Trainings vor 0.17
     werte = [(x, b) for x, b in werte if 30 <= b <= 230 and start - 5 <= x <= ende + 90]
     im = [(x, b) for x, b in werte if x <= ende]
     if len(im) < 2:
@@ -1467,7 +1475,23 @@ def auswerten(t, werte, hfmax, ruhe, weiblich=False):
                 nach = [b for x, b in werte if f + 55 <= x <= f + 65]
                 if nach:
                     s["erholung"] = s["puls"] - round(sum(nach) / len(nach))
+    # Intensität aus dem Puls: Anteil der Pulsreserve, 60 % sind eine 6. Beim Krafttraining zählt der Puls bei den Sätzen,
+    # weil die Pausen den Durchschnitt drücken. Ohne Sätze (Cardio) zählt die ganze Zeit.
+    if hfmax and hfmax > r and not t.get("rpe"):
+        satzpuls = [s["puls"] for s in saetze if s.get("puls")]
+        if saetze:
+            if len(satzpuls) * 2 >= len(saetze):
+                bewerten(10 * max(.01, (sum(satzpuls) / len(satzpuls) - r) / (hfmax - r)), "saetze")
+        elif dauer * 2 >= out["dauer"]:
+            bewerten(10 * max(.01, (summe / dauer - r) / (hfmax - r)) if dauer else None, "puls")
     return out
+
+
+def uebliche_intensitaet(person, t):
+    """Ohne Puls gilt der Durchschnitt der letzten fünf bewerteten Trainings derselben Art."""
+    alt = [x for x in docs(person, "training") if x.get("ende") and x.get("id") != t.get("id") and bool(x.get("cardio")) == bool(t.get("cardio")) and (x.get("start") or 0) < (t.get("start") or 0)]
+    w = [v for x in sorted(alt, key=lambda x: -x["start"]) if (a := x.get("auswertung") or {}).get("quelle") != "geschaetzt" and (v := a.get("intensitaet") or x.get("rpe"))][:5]
+    return sum(w) / len(w) if w else None
 
 
 # ---------- Puls von einer Handy-App ----------
@@ -1564,7 +1588,7 @@ def abschliessen(person, key):
     if not t.get("ende"):
         raise Fail("Das Training läuft noch.")
     hfmax, ruhe = grenzen(person)
-    t["auswertung"] = auswerten(t, puls(person, key), hfmax, ruhe, profil(person).get("geschlecht") == "w")
+    t["auswertung"] = auswerten(t, puls(person, key), hfmax, ruhe, profil(person).get("geschlecht") == "w", uebliche_intensitaet(person, t))
     t["auswertung"]["volumen"] = bewegt(person)(t)
     setze(person, "training", key, t)
     threading.Thread(target=melden, args=(person,), daemon=True).start()
@@ -1592,7 +1616,7 @@ def melden(person):
             ha(basis + "_letztes_training", {"state": datetime.datetime.fromtimestamp(t["ende"], datetime.timezone.utc).isoformat(), "attributes": {
                 "friendly_name": f"GymBuddy {name} letztes Training", "device_class": "timestamp", "icon": "mdi:dumbbell", "training": t.get("name"),
                 "dauer_min": round(aw(t).get("dauer", 0) / 60), "volumen_kg": bewegt(person)(t), "puls_schnitt": aw(t).get("puls_schnitt"),
-                "puls_max": aw(t).get("puls_max"), "belastung": aw(t).get("belastung"), "trimp": aw(t).get("trimp")}})
+                "puls_max": aw(t).get("puls_max"), "belastung": aw(t).get("belastung"), "intensitaet": aw(t).get("intensitaet"), "trimp": aw(t).get("trimp")}})
         ha(basis + "_belastung_7_tage", {"state": sum(aw(t).get("belastung") or 0 for t in woche), "attributes": {
             "friendly_name": f"GymBuddy {name} Belastung 7 Tage", "state_class": "measurement", "icon": "mdi:weight-lifter", "trainings": len(woche)}})
     except Fail:
@@ -1760,7 +1784,7 @@ const body = () => new ReadableStream({{ start(c) {{ c.enqueue(new TextEncoder()
                     t["auswertung"]["volumen"] = kg(t)
             return self.reply({"version": VERSION, "person": name, "yoga": yoga_da(), "uebungen": [{**u, "hanteln": hanteln(u)} for u in docs(wer, "uebung")], "plaene": docs(wer, "plan"), "gerichte": sorted(docs(wer, "gericht"), key=lambda g: str(g.get("name")).lower()),
                                "trainings": trainings,
-                               "profil": profil(wer), "hfmax": hfmax, "ruhe": ruhe, "pulsapp": bool(doc(wer, "pulsapp", "pulsapp"))})
+                               "profil": profil(wer), "hfmax": hfmax, "ruhe": ruhe, "pulsapp": bool(doc(wer, "pulsapp", "pulsapp")), "puls": puls_live(wer)})
         if path == "api/gesundheit":
             return self.reply(gesundheit(wer))
         if path == "api/sensoren":
