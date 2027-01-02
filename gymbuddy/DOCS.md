@@ -43,7 +43,7 @@ Fotos und Beschreibungen wertet Claude aus, über den Schlüssel, der in WhatsTo
 Im Menü unter „Profil“ bei „Intervallfasten“ einschaltbar, mit den Rhythmen 12:12, 14:10, 16:8 und 18:6, ausgelassenen Mahlzeiten und Fastentagen. Du wählst den Fastenbeginn in Viertelstunden, das Ende ergibt sich aus dem Rhythmus. Das Kalorienziel ändert sich dadurch nicht. Eintragen lässt sich auch in einer ausgelassenen Mahlzeit.
 
 ## Pläne aus Screenshots
-Unter „Training“ bei „Aus Screenshots“ wählst du bis zu zwölf Bilder von einem oder mehreren Plänen. Lange Bilder teilt GymBuddy selbst auf. Claude liest Übungen, Sätze, Wiederholungen, Gewichte und Pausen über WhatsToCook (ab Version 1.16.0) aus und ordnet sie der Übungsdatenbank zu. Danach siehst du zu jeder Übung den Text aus dem Bild und kannst sie austauschen oder weglassen. Die Bilder gehen an Anthropic und verbrauchen etwas Guthaben, GymBuddy speichert sie nicht.
+Unter „Training“ bei „Aus Screenshots“ wählst du bis zu zwölf Bilder von einem oder mehreren Plänen. Lange Bilder teilt GymBuddy selbst auf. Claude liest Übungen, Sätze, Wiederholungen, Gewichte und Pausen über WhatsToCook (ab Version 1.16.0) aus und ordnet sie der Übungsdatenbank zu. Danach siehst du zu jeder Übung den Text aus dem Bild und kannst sie austauschen oder weglassen. Fehlt eine in der Datenbank, legst du sie dort mit einem Tipp als eigene Übung an. Die Bilder gehen an Anthropic und verbrauchen etwas Guthaben, GymBuddy speichert sie nicht.
 
 ## KI-Training
 Auf der Trainingsseite wählst du Yoga, Körpergewicht oder Gym, dann Muskeln, Ziel, Geräte, Anspruch und Dauer. Claude stellt daraus über WhatsToCook (ab Version 1.16.0) ein Training zusammen. Jeder Vorschlag ist eine Anfrage an die Claude-API und kostet etwas Guthaben.

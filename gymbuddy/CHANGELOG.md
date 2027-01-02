@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.18.1
+- 14 neue Übungen mit Anleitung und Zeichnung: Face Pull mit Seil, Hip Thrust (Maschine, Langhantel, Multipresse), Belt Squat, Pendelkniebeuge, Glute Kickback, horizontale Beinpresse, Pallof Press, Bayesian Curl, Rückenstrecker und Rumpfdrehung an der Maschine, Copenhagen Plank, Landmine Press
+- Plan aus Screenshots: Fehlt eine Übung trotzdem, legst du sie mit einem Tipp als eigene an
+
 ## 0.18.0
 - Trainingspläne aus Screenshots: Unter „Training“ bei „Aus Screenshots“ Bilder wählen, Claude liest sie aus und ordnet die Übungen zu. Vor dem Speichern prüfst du alles
 - Werte von Galaxy Ring und Galaxy Watch über Health Connect und die Home-Assistant-App, mit Anleitung im Menü unter „App und Home Assistant“ bei „Verbindungen“
